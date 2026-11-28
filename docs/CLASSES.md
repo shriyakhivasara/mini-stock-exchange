@@ -16,6 +16,9 @@ of the report.
 | `HumanTrader` | A user who logs in | Inheritance |
 | `Stock` | A listed company and its last price | Encapsulation |
 | `Trade` | A completed deal between a buyer and a seller | Immutable object (`final` fields) |
+| `PriceAlert` | Abstract "tell me when this price crosses a target"; `create()` builds the right subclass | Abstract class, factory method |
+| `PriceAboveAlert` | Goes off when the price rises to the target | Inheritance, overriding |
+| `PriceBelowAlert` | Goes off when the price falls to the target | Inheritance, overriding |
 
 ## engine
 
@@ -25,6 +28,8 @@ of the report.
 | `MatchingEngine` | Validates orders, matches them, creates trades | Polymorphism, `throws`, `synchronized` |
 | `TradeListener` | "Tell me when a trade happens" | Interface |
 | `PriceHistory` | Recent prices of each stock, for the chart | Implements an interface |
+| `AlertMonitor` | Checks every trade against every waiting alert; refuses invalid alerts | Implements `TradeListener`, `synchronized` |
+| `AlertListener` | "Tell me when an alert goes off" | Interface |
 
 ## exceptions
 
@@ -34,6 +39,7 @@ of the report.
 | `InvalidOrderException` | Bad quantity, bad price, unknown stock, empty market | Exception hierarchy |
 | `InsufficientFundsException` | Not enough free cash to buy | Exception carrying data |
 | `InsufficientSharesException` | Not enough free shares to sell | Exception carrying data |
+| `InvalidAlertException` | Alert target not positive, already reached, or a duplicate | Exception hierarchy |
 
 ## data
 
@@ -41,7 +47,10 @@ of the report.
 |---|---|---|
 | `DatabaseManager` | Opens the SQLite file, creates the tables, rebuilds an out-of-date file | JDBC connection |
 | `UserDAO` | Register, log in, save accounts | `PreparedStatement`, `ResultSet` |
-| `StockDAO` | Load the ten stocks and save prices | JDBC |
+| `StockDAO` | Load the 50 stocks and save prices | JDBC, 2D array of defaults |
+| `WatchlistDAO` | Save and load each user's starred stocks | JDBC, `Set` |
+| `AlertDAO` | Save, update, delete and load price alerts | JDBC, generated keys |
+| `DatabaseAlertListener` | Saves each alert the moment it goes off | Implements an interface |
 | `TradeDAO` | Save trades; read market history or one user's history | JDBC, SQL `WHERE` |
 | `TradeRecord` | One saved row of the trades table | Plain data class |
 | `StockProfit` | One user's buying, selling and profit in one stock | Encapsulated calculation |
@@ -60,8 +69,9 @@ of the report.
 | Class | Purpose | Concept |
 |---|---|---|
 | `LoginFrame` | Log in or create an account | `JFrame`, `ActionListener` |
-| `MainFrame` | Main window; arranges and refreshes the panels | `BorderLayout`, `JTabbedPane`, implements two interfaces, `invokeLater` |
-| `MarketPanel` | List of stocks with price and change | `JTable`, selection listener |
+| `MainFrame` | Main window; arranges and refreshes the panels; shows a pop-up when the user's alert goes off | `BorderLayout`, `JTabbedPane`, implements three interfaces, `invokeLater` |
+| `MarketPanel` | List of stocks with price and change; star column for the watchlist, search box, "Watchlist only" filter | `JTable`, mouse and document listeners |
+| `AlertsPanel` | "Price alerts" tab: set, list and delete alerts | Event handling, `try`/`catch` of custom exceptions |
 | `PriceChartPanel` | Line chart of recent prices | Custom painting with `Graphics2D` |
 | `OrderBookPanel` | Buy and sell orders for the selected stock | `JTable` |
 | `OrderPanel` | Form for placing an order | Event handling, `try`/`catch` |
@@ -79,8 +89,9 @@ of the report.
 | Class | Purpose |
 |---|---|
 | `EngineTest` | 40 checks of the matching rules and exceptions |
-| `DataTest` | 31 checks of the database, CSV and profit code |
+| `DataTest` | 33 checks of the database, the 50 stocks, CSV and profit code |
 | `BotTest` | 9 checks that two bots on threads keep the exchange consistent |
+| `AlertTest` | 35 checks of alerts, the alert monitor, the watchlist and their database tables |
 | `ConsoleDemo` | Step-by-step console walkthrough of the engine |
 
 ## How the parts connect

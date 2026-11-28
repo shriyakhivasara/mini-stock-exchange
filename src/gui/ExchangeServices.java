@@ -1,18 +1,26 @@
 package gui;
 
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
+import data.AlertDAO;
 import data.TradeDAO;
 import data.UserDAO;
+import data.WatchlistDAO;
+import engine.AlertMonitor;
 import engine.MatchingEngine;
 import engine.PriceHistory;
+import exceptions.InvalidAlertException;
 import model.HumanTrader;
+import model.PriceAlert;
+import model.Stock;
 
 /**
  * The shared objects every screen needs, bundled together so they can
- * be passed around as one parameter instead of four.
+ * be passed around as one parameter instead of seven.
  */
 public class ExchangeServices {
 
@@ -22,16 +30,74 @@ public class ExchangeServices {
     private final PriceHistory priceHistory;
     private final UserDAO userDAO;
     private final TradeDAO tradeDAO;
+    private final WatchlistDAO watchlistDAO;
+    private final AlertDAO alertDAO;
+    private final AlertMonitor alertMonitor;
 
     // Traders who have logged in since the program started.
     private final Map<String, HumanTrader> activeTraders = new HashMap<>();
 
-    public ExchangeServices(MatchingEngine engine, PriceHistory priceHistory,
-                            UserDAO userDAO, TradeDAO tradeDAO) {
+    public ExchangeServices(MatchingEngine engine, PriceHistory priceHistory, UserDAO userDAO,
+                            TradeDAO tradeDAO, WatchlistDAO watchlistDAO, AlertDAO alertDAO,
+                            AlertMonitor alertMonitor) {
         this.engine = engine;
         this.priceHistory = priceHistory;
         this.userDAO = userDAO;
         this.tradeDAO = tradeDAO;
+        this.watchlistDAO = watchlistDAO;
+        this.alertDAO = alertDAO;
+        this.alertMonitor = alertMonitor;
+    }
+
+    // ---------------------------------------------------------------
+    // Watchlist
+    // ---------------------------------------------------------------
+
+    public Set<String> loadWatchlist(String username) throws SQLException {
+        return watchlistDAO.loadFor(username);
+    }
+
+    /** Star or un-star a stock for a user, and save the change. */
+    public void setWatched(String username, String symbol, boolean watched) throws SQLException {
+        if (watched) {
+            watchlistDAO.add(username, symbol);
+        } else {
+            watchlistDAO.remove(username, symbol);
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Price alerts
+    // ---------------------------------------------------------------
+
+    /**
+     * Create, check and save a new price alert.
+     *
+     * @param above true for "rises above", false for "falls below"
+     * @throws InvalidAlertException if the alert makes no sense (nothing is saved)
+     */
+    public PriceAlert createAlert(String username, Stock stock, boolean above, double target)
+            throws InvalidAlertException, SQLException {
+        String direction;
+        if (above) {
+            direction = "ABOVE";
+        } else {
+            direction = "BELOW";
+        }
+        PriceAlert alert = PriceAlert.create(direction, username, stock, target, LocalDateTime.now());
+        alertMonitor.validate(alert);     // throws before anything is saved
+        alertDAO.insert(alert);
+        alertMonitor.restore(alert);      // start watching it
+        return alert;
+    }
+
+    public void deleteAlert(PriceAlert alert) throws SQLException {
+        alertMonitor.removeAlert(alert);
+        alertDAO.delete(alert);
+    }
+
+    public AlertMonitor getAlertMonitor() {
+        return alertMonitor;
     }
 
     /**

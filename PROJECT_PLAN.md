@@ -26,10 +26,12 @@ sellers; each match is a trade; the last trade price is the stock price.
 
 ## Scope (fixed, do not add to it)
 
-- 10 stocks named after real companies. Prices and trades are simulated; no real
-  market data is used.
+- 50 stocks named after the world's largest companies. Prices and trades are
+  simulated; no real market data is used.
 - Limit and market orders only.
-- Two instances of one bot trader class, each on its own background thread.
+- Four instances of one bot trader class, each on its own background thread.
+- A watchlist per user (star a stock; filter and search the market list) and price
+  alerts ("rises above" / "falls below") with a pop-up, saved in the database.
 - Swing GUI: login, market list, order form, live order book tables, price chart,
   portfolio, the user's own trades with profit per company, and all market trades.
 - SQLite via JDBC for accounts, holdings and trades.
@@ -47,11 +49,11 @@ sellers; each match is a trade; the last trade price is the stock price.
 
 | Concept | Where |
 |---|---|
-| Inheritance, abstract classes | `Order` -> `LimitOrder`, `MarketOrder`; `Trader` -> `HumanTrader`, `BotTrader` |
-| Polymorphism | `Order.acceptsPrice()`, `Trader.getTraderType()` |
-| Interfaces | `TradeListener` (engine tells the GUI, database and chart about trades), `StockSelectionListener`, `Runnable` |
-| Exception handling | `InsufficientFundsException`, `InsufficientSharesException`, `InvalidOrderException` |
-| Collections | `PriorityQueue` order book, `HashMap` holdings |
+| Inheritance, abstract classes | `Order` -> `LimitOrder`, `MarketOrder`; `Trader` -> `HumanTrader`, `BotTrader`; `PriceAlert` -> `PriceAboveAlert`, `PriceBelowAlert` |
+| Polymorphism | `Order.acceptsPrice()`, `Trader.getTraderType()`, `PriceAlert.isTriggeredBy()` |
+| Interfaces | `TradeListener` (engine tells the GUI, database, chart and alert monitor about trades), `AlertListener`, `StockSelectionListener`, `Runnable` |
+| Exception handling | `InsufficientFundsException`, `InsufficientSharesException`, `InvalidOrderException`, `InvalidAlertException` |
+| Collections | `PriorityQueue` order book, `HashMap` holdings, `Set` watchlist |
 | Multithreading | `BotTrader` threads, `synchronized` methods, `SwingUtilities.invokeLater` |
 | File handling | CSV export |
 | Database | SQLite via JDBC |
@@ -67,6 +69,7 @@ sellers; each match is a trade; the last trade price is the stock price.
 6. Bot trader and live refresh
 7. Integration, run scripts and documentation
 8. Ten real companies, and the "My trades and profit" tab (added on request after stage 7)
+9. 50 companies, watchlist with search, and price alerts (added on request, 28 Nov)
 
 All stages are complete. What remains is the report, the diagrams, the
 screenshots and viva preparation.

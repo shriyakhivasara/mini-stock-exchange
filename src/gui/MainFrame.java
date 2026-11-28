@@ -16,9 +16,16 @@ import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
+import java.awt.Toolkit;
+
+import javax.swing.JDialog;
+import javax.swing.JOptionPane;
+
+import engine.AlertListener;
 import engine.MatchingEngine;
 import engine.TradeListener;
 import model.HumanTrader;
+import model.PriceAlert;
 import model.Stock;
 import model.Trade;
 
@@ -30,13 +37,15 @@ import model.Trade;
  *   WEST   - market list
  *   CENTER - price chart above the order book
  *   EAST   - order form above the portfolio
- *   SOUTH  - two tabs: the user's own trades and profit, and all market trades
+ *   SOUTH  - three tabs: the user's own trades and profit, price alerts,
+ *            and all market trades
  *
- * It implements two interfaces:
+ * It implements three interfaces:
  *   - TradeListener: the engine tells it when a trade happens
  *   - StockSelectionListener: the market list tells it which stock was clicked
+ *   - AlertListener: the alert monitor tells it when a price alert goes off
  */
-public class MainFrame extends JFrame implements TradeListener, StockSelectionListener {
+public class MainFrame extends JFrame implements TradeListener, StockSelectionListener, AlertListener {
 
     private final ExchangeServices services;
     private final MatchingEngine engine;
@@ -48,6 +57,9 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
     private final PortfolioPanel portfolioPanel;
     private final TradeHistoryPanel historyPanel;
     private final MyTradesPanel myTradesPanel;
+    private final AlertsPanel alertsPanel;
+    private final HumanTrader trader;
+    private JTabbedPane bottomTabs;
 
     private final Timer refreshTimer;
     private Stock selectedStock;
@@ -57,14 +69,16 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         super("Mini Stock Exchange");
         this.services = services;
         this.engine = services.getEngine();
+        this.trader = trader;
 
-        marketPanel = new MarketPanel(engine, this);
+        marketPanel = new MarketPanel(engine, services, trader.getUsername(), this);
         chartPanel = new PriceChartPanel();
         orderBookPanel = new OrderBookPanel(engine);
         orderPanel = new OrderPanel(engine, trader, this);
         portfolioPanel = new PortfolioPanel(engine, trader);
         historyPanel = new TradeHistoryPanel(services.getTradeDAO());
         myTradesPanel = new MyTradesPanel(services.getTradeDAO(), trader);
+        alertsPanel = new AlertsPanel(services, trader.getUsername());
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
@@ -74,14 +88,16 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         add(buildRightSide(), BorderLayout.EAST);
         add(buildBottomTabs(), BorderLayout.SOUTH);
 
-        marketPanel.setPreferredSize(new Dimension(310, 0));
+        marketPanel.setPreferredSize(new Dimension(380, 0));
 
-        setSize(1280, 820);
-        setMinimumSize(new Dimension(1100, 700));
+        setSize(1400, 860);
+        setMinimumSize(new Dimension(1200, 720));
         setLocationRelativeTo(null);
 
-        // Ask the engine to call onTrade() on this window.
+        // Ask the engine to call onTrade() on this window, and the alert
+        // monitor to call alertTriggered().
         engine.addTradeListener(this);
+        services.getAlertMonitor().addAlertListener(this);
 
         // Orders can join the book without any trade happening, so also
         // refresh once a second. A Swing Timer runs on the GUI thread.
@@ -139,8 +155,10 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
     private JTabbedPane buildBottomTabs() {
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("My trades and profit", myTradesPanel);
+        tabs.addTab("Price alerts", alertsPanel);
         tabs.addTab("All market trades", historyPanel);
         tabs.setPreferredSize(new Dimension(0, 235));
+        bottomTabs = tabs;
         return tabs;
     }
 
@@ -160,6 +178,7 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
     public void refreshAll() {
         marketPanel.refresh();
         portfolioPanel.refresh();
+        alertsPanel.refresh();
         if (selectedStock != null) {
             chartPanel.setData(selectedStock,
                     services.getPriceHistory().getPrices(selectedStock.getSymbol()));
@@ -195,12 +214,43 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
     public void stockSelected(Stock stock) {
         selectedStock = stock;
         orderPanel.setStock(stock);
+        alertsPanel.setStock(stock);
         refreshAll();
+    }
+
+    /**
+     * Called by the alert monitor, on a bot's thread, when ANY user's alert
+     * goes off. Only this user's alerts get a pop-up. The pop-up is not
+     * modal, so trading carries on while it is open.
+     */
+    @Override
+    public void alertTriggered(final PriceAlert alert) {
+        if (!alert.getUsername().equals(trader.getUsername())) {
+            return;
+        }
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                Toolkit.getDefaultToolkit().beep();
+                String message = "Price alert: " + alert.getStock().getName() + " (" + alert.getStock().getSymbol()
+                        + ") " + alert.getConditionText().replace("rises", "rose").replace("falls", "fell")
+                        + " " + Theme.money(alert.getTargetPrice())
+                        + ".\nIt traded at " + Theme.money(alert.getTriggeredPrice())
+                        + " at " + alert.getTriggeredTimeText() + ".";
+                JOptionPane pane = new JOptionPane(message, JOptionPane.INFORMATION_MESSAGE);
+                JDialog dialog = pane.createDialog(MainFrame.this, "Price alert");
+                dialog.setModal(false);
+                dialog.setVisible(true);
+                bottomTabs.setSelectedComponent(alertsPanel);
+                refreshAll();
+            }
+        });
     }
 
     private void logOut() {
         refreshTimer.stop();
         engine.removeTradeListener(this);
+        services.getAlertMonitor().removeAlertListener(this);
         new LoginFrame(services).setVisible(true);
         dispose();
     }

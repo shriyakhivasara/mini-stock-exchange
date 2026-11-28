@@ -8,6 +8,7 @@ out/
 
 # Local database and exports
 data/*.db
+data/*.db-journal
 data/*.csv
 
 # OS files

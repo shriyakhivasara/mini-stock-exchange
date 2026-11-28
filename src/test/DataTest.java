@@ -43,8 +43,20 @@ public class DataTest {
 
         // --- Stocks ---
         List<Stock> stocks = stockDAO.loadAll();
-        check("stocks: ten default stocks are created on first run", stocks.size() == 10);
-        check("stocks: loading again does not create duplicates", stockDAO.loadAll().size() == 10);
+        check("stocks: fifty default stocks are created on first run", stocks.size() == 50);
+        check("stocks: loading again does not create duplicates", stockDAO.loadAll().size() == 50);
+        java.util.Set<String> symbols = new java.util.HashSet<>();
+        for (Stock stock : stocks) {
+            symbols.add(stock.getSymbol());
+        }
+        check("stocks: all fifty symbols are different", symbols.size() == 50);
+        boolean allPositive = true;
+        for (Stock stock : stocks) {
+            if (stock.getLastPrice() <= 0) {
+                allPositive = false;
+            }
+        }
+        check("stocks: every starting price is above zero", allPositive);
 
         // --- Users ---
         check("users: a new username does not exist yet", !userDAO.usernameExists("asha"));
@@ -149,8 +161,8 @@ public class DataTest {
         }
         DatabaseManager upgraded = new DatabaseManager(oldFile.getPath());
         List<Stock> upgradedStocks = new StockDAO(upgraded).loadAll();
-        check("upgrade: an old database is rebuilt with the ten current stocks",
-                upgradedStocks.size() == 10 && upgradedStocks.get(0).getSymbol().equals("AAPL"));
+        check("upgrade: an old database is rebuilt with the fifty current stocks",
+                upgradedStocks.size() == 50 && upgradedStocks.get(0).getSymbol().equals("AAPL"));
         upgraded.close();
         oldFile.delete();
 

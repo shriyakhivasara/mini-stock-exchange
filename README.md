@@ -3,8 +3,8 @@
 A paper-trading stock exchange simulator written in Java for the Object Oriented
 Programming course project (BITS Pilani, Dubai Campus).
 
-Users log in, place buy and sell orders on ten well-known companies, and trade
-against two bot traders. A matching engine pairs buyers with sellers, and each
+Users log in, place buy and sell orders on 50 of the world's largest companies,
+and trade against four bot traders. A matching engine pairs buyers with sellers, and each
 stock's price is simply the price of its latest trade.
 
 The company names are real, but everything else is simulated. Starting prices are
@@ -13,10 +13,17 @@ through trades made inside this program. No real market data is used.
 
 ## Features
 
-- Ten listed companies: Apple, Microsoft, Alphabet, Amazon, Tesla, Nvidia, Meta,
-  Netflix, JPMorgan Chase and Disney
+- 50 listed companies, the world's largest by market value: Apple, Microsoft,
+  Nvidia, Alphabet, Amazon, Meta, Broadcom, TSMC, Tesla, Berkshire Hathaway,
+  Saudi Aramco, JPMorgan Chase, Visa, Samsung, Tencent, Toyota, Reliance and more
 - Limit and market orders, matched by price-time priority
-- Two bot traders on their own threads that keep prices moving
+- Four bot traders on their own threads that keep prices moving
+- **Watchlist**: click the star next to any stock to watch it, then tick
+  "Watchlist only" to see just those. Saved per user.
+- **Search** the market list by symbol or company name
+- **Price alerts**: "tell me when Nvidia rises above 220" or "falls below 200".
+  A pop-up appears the moment a trade crosses the target. Alerts are saved, keep
+  watching after you log out, and alerts that make no sense are refused
 - Swing GUI: login, market list, live price chart, order book, order form,
   portfolio, and tabs for your own trades and all market trades
 - "My trades and profit": every trade you made, plus per company the average buy
@@ -68,8 +75,9 @@ docs/            class guide, and space for the report, diagrams and screenshots
 | Test | What it checks | Checks |
 |---|---|---|
 | `test.EngineTest` | matching rules and every exception | 40 |
-| `test.DataTest` | database save and load, CSV export, profit calculation | 31 |
+| `test.DataTest` | database save and load, the 50 stocks, CSV export, profit calculation | 33 |
 | `test.BotTest` | two bots on threads: cash and shares are conserved | 9 |
+| `test.AlertTest` | both alert types, alerts set off by real trades, invalid alerts refused, watchlist and alerts saved and reloaded | 35 |
 
 `test.ConsoleDemo` prints a step-by-step walkthrough of the matching engine
 without the GUI: `java -cp out test.ConsoleDemo`.
@@ -86,6 +94,7 @@ without the GUI: `java -cp out test.ConsoleDemo`.
 | 6 | Bot trader and live refresh | Done |
 | 7 | Integration, run scripts and documentation | Done |
 | 8 | Ten real companies, and the "My trades and profit" tab | Done |
+| 9 | 50 companies, watchlist with search, and price alerts | Done |
 
 ## Team
 

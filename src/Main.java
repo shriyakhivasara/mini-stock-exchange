@@ -4,13 +4,21 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import bot.BotTrader;
+import data.AlertDAO;
+import data.DatabaseAlertListener;
 import data.DatabaseManager;
 import data.DatabaseTradeListener;
 import data.StockDAO;
 import data.TradeDAO;
 import data.UserDAO;
+import data.WatchlistDAO;
+import engine.AlertMonitor;
 import engine.MatchingEngine;
+import model.PriceAlert;
 import engine.PriceHistory;
 import gui.ExchangeServices;
 import gui.LoginFrame;
@@ -22,8 +30,10 @@ import model.Stock;
  */
 public class Main {
 
-    // Each bot waits between 0.4 and 0.8 seconds between actions.
-    private static final int BOT_DELAY_MILLIS = 400;
+    // Each bot waits between 0.25 and 0.5 seconds between actions.
+    // With 50 stocks, four bots keep every stock trading every few seconds.
+    private static final int BOT_DELAY_MILLIS = 250;
+    private static final int NUMBER_OF_BOTS = 4;
 
     public static void main(String[] args) {
         // All Swing work must happen on the GUI thread.
@@ -43,19 +53,31 @@ public class Main {
         UserDAO userDAO;
         StockDAO stockDAO;
         TradeDAO tradeDAO;
+        WatchlistDAO watchlistDAO;
+        AlertDAO alertDAO;
         MatchingEngine engine = new MatchingEngine();
         PriceHistory priceHistory = new PriceHistory();
+        AlertMonitor alertMonitor = new AlertMonitor();
 
         try {
             database = new DatabaseManager();
             userDAO = new UserDAO(database);
             stockDAO = new StockDAO(database);
             tradeDAO = new TradeDAO(database);
+            watchlistDAO = new WatchlistDAO(database);
+            alertDAO = new AlertDAO(database);
 
             // 2. Engine, with the stocks loaded from the database
+            Map<String, Stock> stocksBySymbol = new HashMap<>();
             for (Stock stock : stockDAO.loadAll()) {
                 engine.addStock(stock);
                 priceHistory.track(stock);
+                stocksBySymbol.put(stock.getSymbol(), stock);
+            }
+
+            // Every user's saved price alerts start being watched again.
+            for (PriceAlert alert : alertDAO.loadAll(stocksBySymbol)) {
+                alertMonitor.restore(alert);
             }
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(null,
@@ -67,25 +89,31 @@ public class Main {
         // 3. Listeners: who gets told about each trade
         engine.addTradeListener(new DatabaseTradeListener(userDAO, stockDAO, tradeDAO));
         engine.addTradeListener(priceHistory);
+        engine.addTradeListener(alertMonitor);
+        alertMonitor.addAlertListener(new DatabaseAlertListener(alertDAO));
 
-        // 4. Two bot traders, each running on its own thread
-        final BotTrader alpha = new BotTrader("Bot Alpha", engine, BOT_DELAY_MILLIS);
-        final BotTrader beta = new BotTrader("Bot Beta", engine, BOT_DELAY_MILLIS);
-        startOnNewThread(alpha);
-        startOnNewThread(beta);
+        // 4. Four bot traders, each running on its own thread
+        final String[] botNames = {"Bot Alpha", "Bot Beta", "Bot Gamma", "Bot Delta"};
+        final BotTrader[] bots = new BotTrader[NUMBER_OF_BOTS];
+        for (int i = 0; i < NUMBER_OF_BOTS; i++) {
+            bots[i] = new BotTrader(botNames[i], engine, BOT_DELAY_MILLIS);
+            startOnNewThread(bots[i]);
+        }
 
         // 5. Stop the bots and close the database when the program exits
         Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {
             @Override
             public void run() {
-                alpha.stop();
-                beta.stop();
+                for (BotTrader bot : bots) {
+                    bot.stop();
+                }
                 database.close();
             }
         }));
 
         // 6. Show the login window
-        ExchangeServices services = new ExchangeServices(engine, priceHistory, userDAO, tradeDAO);
+        ExchangeServices services = new ExchangeServices(engine, priceHistory, userDAO, tradeDAO,
+                watchlistDAO, alertDAO, alertMonitor);
         new LoginFrame(services).setVisible(true);
     }
 

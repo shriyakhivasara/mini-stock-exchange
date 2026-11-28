@@ -16,3 +16,6 @@ java -cp "out:lib/*" test.DataTest
 echo
 echo "=== Bot (multithreading) tests ==="
 java -cp "out:lib/*" test.BotTest
+echo
+echo "=== Watchlist and price alert tests ==="
+java -cp "out:lib/*" test.AlertTest
