@@ -29,7 +29,8 @@ of the report.
 | `MatchingEngine` | Validates orders, matches them, creates trades | Polymorphism, `throws`, `synchronized` |
 | `TradeListener` | "Tell me when a trade happens" | Interface |
 | `PriceHistory` | Recent prices of each stock, for the chart | Implements an interface |
-| `CandleHistory` | Remembers every trade and groups them into candles of any length on request | Implements `TradeListener`, private nested class, `synchronized` |
+| `MarketMovers` | Top gainers, top losers and most active stocks | `Collections.sort`, `Comparator` (anonymous classes), snapshot before sorting |
+| `CandleHistory` | Remembers every trade and groups them into candles of any length on request; counts shares traded this run | Implements `TradeListener`, private nested class, `synchronized` |
 | `AlertMonitor` | Checks every trade against every waiting alert; refuses invalid alerts | Implements `TradeListener`, `synchronized` |
 | `AlertListener` | "Tell me when an alert goes off" | Interface |
 
@@ -72,9 +73,10 @@ of the report.
 |---|---|---|
 | `LoginFrame` | Log in or create an account | `JFrame`, `ActionListener` |
 | `MainFrame` | Main window; arranges and refreshes the panels (line and candlestick chart tabs); shows a pop-up when the user's alert goes off | `BorderLayout`, `JTabbedPane`, implements three interfaces, `invokeLater` |
-| `MarketPanel` | List of stocks with price and change; star column for the watchlist, search box, "Watchlist only" filter | `JTable`, mouse and document listeners |
+| `MarketPanel` | List of stocks with price and change; star column for the watchlist, search box, "Watchlist only" filter; `select()` used by Market movers | `JTable`, mouse and document listeners |
 | `AlertsPanel` | "Price alerts" tab: set, list and delete alerts | Event handling, `try`/`catch` of custom exceptions |
 | `PriceChartPanel` | Line chart of recent prices | Custom painting with `Graphics2D` |
+| `MarketMoversPanel` | "Market movers" tab: three tables, click to open a stock | Inner class, `JTable`, mouse listener |
 | `CandlestickPanel` | Candlestick chart with volume bars and a hover box | Custom painting with `Graphics2D`, mouse listeners |
 | `OrderBookPanel` | Buy and sell orders for the selected stock | `JTable` |
 | `OrderPanel` | Form for placing an order | Event handling, `try`/`catch` |
@@ -95,7 +97,8 @@ of the report.
 | `DataTest` | 33 checks of the database, the 50 stocks, CSV and profit code |
 | `BotTest` | 9 checks that two bots on threads keep the exchange consistent |
 | `AlertTest` | 35 checks of alerts, the alert monitor, the watchlist and their database tables |
-| `CandleTest` | 26 checks of candles, grouping trades into periods, and rebuilding candles from the database |
+| `CandleTest` | 28 checks of candles, grouping trades into periods (up to 1 hour), and rebuilding candles from the database |
+| `MoversTest` | 14 checks of top gainers, top losers and most active |
 | `ConsoleDemo` | Step-by-step console walkthrough of the engine |
 
 ## How the parts connect

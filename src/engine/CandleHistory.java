@@ -20,7 +20,10 @@ import model.Trade;
  *
  * The trades are kept as they are, and candles are built only when the
  * chart asks for them. That way the user can switch between 10-second,
- * 30-second and 1-minute candles at any time.
+ * 30-second, 1-minute and 1-hour candles at any time.
+ *
+ * It also counts how many shares of each stock have traded since the
+ * program started, for the "Most active" list on the Market movers tab.
  *
  * The methods are synchronized because trades arrive on the bot threads
  * while the chart reads them on the GUI thread.
@@ -44,9 +47,27 @@ public class CandleHistory implements TradeListener {
 
     private final Map<String, List<TradePoint>> tradesBySymbol = new HashMap<>();
 
+    // Shares traded in THIS run only (trades loaded from the database are not counted).
+    private final Map<String, Integer> volumeThisRun = new HashMap<>();
+
     @Override
     public synchronized void onTrade(Trade trade) {
-        addTrade(trade.getStock().getSymbol(), trade.getTime(), trade.getPrice(), trade.getQuantity());
+        String symbol = trade.getStock().getSymbol();
+        addTrade(symbol, trade.getTime(), trade.getPrice(), trade.getQuantity());
+        Integer before = volumeThisRun.get(symbol);
+        if (before == null) {
+            before = 0;
+        }
+        volumeThisRun.put(symbol, before + trade.getQuantity());
+    }
+
+    /** How many shares of this stock have traded since the program started. */
+    public synchronized int getVolumeThisRun(String symbol) {
+        Integer volume = volumeThisRun.get(symbol);
+        if (volume == null) {
+            return 0;
+        }
+        return volume;
     }
 
     /** Add a trade, for example one loaded from the database. Trades must be added oldest first. */

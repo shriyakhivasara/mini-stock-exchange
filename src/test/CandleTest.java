@@ -80,6 +80,8 @@ public class CandleTest {
                 CandleHistory.periodStart(at("14:05:59"), 30).equals(at("14:05:30")));
         check("period: 14:05:59 with 1 min candles starts at 14:05:00",
                 CandleHistory.periodStart(at("14:05:59"), 60).equals(at("14:05:00")));
+        check("period: 14:59:59 with 1 hour candles starts at 14:00:00",
+                CandleHistory.periodStart(at("14:59:59"), 3600).equals(at("14:00:00")));
     }
 
     /** Trades are grouped into the right candles for each candle length. */
@@ -106,12 +108,17 @@ public class CandleTest {
         check("grouping: that candle's high is 105 and low is 99",
                 same(oneMinute.get(0).getHigh(), 105) && same(oneMinute.get(0).getLow(), 99));
 
+        history.addTrade("AAPL", at("15:10:00"), 98.00, 4);    // the next hour
+        List<Candle> hourly = history.getCandles("AAPL", 3600, 60);
+        check("grouping: 1 hour candles -> one for 14:00 and one for 15:00",
+                hourly.size() == 2 && hourly.get(0).getTradeCount() == 5 && hourly.get(1).getStart().equals(at("15:00:00")));
+
         check("grouping: Tesla's trade is not mixed into Apple", history.getCandles("TSLA", 10, 60).size() == 1);
         check("grouping: a stock with no trades has no candles", history.getCandles("NVDA", 10, 60).isEmpty());
 
         List<Candle> newestTwo = history.getCandles("AAPL", 10, 2);
         check("grouping: asking for 2 candles gives the newest two",
-                newestTwo.size() == 2 && newestTwo.get(1).getStart().equals(at("14:00:40")));
+                newestTwo.size() == 2 && newestTwo.get(1).getStart().equals(at("15:10:00")));
     }
 
     /** Real trades from the matching engine reach the candle history. */

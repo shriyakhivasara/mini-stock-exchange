@@ -38,8 +38,8 @@ import model.Trade;
  *   WEST   - market list
  *   CENTER - price chart (line or candlestick tab) above the order book
  *   EAST   - order form above the portfolio
- *   SOUTH  - three tabs: the user's own trades and profit, price alerts,
- *            and all market trades
+ *   SOUTH  - four tabs: the user's own trades and profit, market movers,
+ *            price alerts, and all market trades
  *
  * It implements three interfaces:
  *   - TradeListener: the engine tells it when a trade happens
@@ -49,8 +49,8 @@ import model.Trade;
 public class MainFrame extends JFrame implements TradeListener, StockSelectionListener, AlertListener {
 
     // The candle lengths the user can choose, and their size in seconds.
-    private static final String[] CANDLE_NAMES = {"10 seconds", "30 seconds", "1 minute"};
-    private static final int[] CANDLE_SECONDS = {10, 30, 60};
+    private static final String[] CANDLE_NAMES = {"10 seconds", "30 seconds", "1 minute", "1 hour"};
+    private static final int[] CANDLE_SECONDS = {10, 30, 60, 3600};
 
     private final ExchangeServices services;
     private final MatchingEngine engine;
@@ -66,6 +66,7 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
     private final TradeHistoryPanel historyPanel;
     private final MyTradesPanel myTradesPanel;
     private final AlertsPanel alertsPanel;
+    private final MarketMoversPanel moversPanel;
     private final HumanTrader trader;
     private JTabbedPane bottomTabs;
 
@@ -87,6 +88,15 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         historyPanel = new TradeHistoryPanel(services.getTradeDAO());
         myTradesPanel = new MyTradesPanel(services.getTradeDAO(), trader);
         alertsPanel = new AlertsPanel(services, trader.getUsername());
+        // Clicking a stock on the Market movers tab selects it in the market list,
+        // which then updates the chart, order book and order form as usual.
+        moversPanel = new MarketMoversPanel(engine.getStocks(), services.getCandleHistory(),
+                new StockSelectionListener() {
+                    @Override
+                    public void stockSelected(Stock stock) {
+                        marketPanel.select(stock);
+                    }
+                });
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
@@ -190,6 +200,7 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
     private JTabbedPane buildBottomTabs() {
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("My trades and profit", myTradesPanel);
+        tabs.addTab("Market movers", moversPanel);
         tabs.addTab("Price alerts", alertsPanel);
         tabs.addTab("All market trades", historyPanel);
         tabs.setPreferredSize(new Dimension(0, 235));
@@ -214,6 +225,7 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         marketPanel.refresh();
         portfolioPanel.refresh();
         alertsPanel.refresh();
+        moversPanel.refresh();
         if (selectedStock != null) {
             chartPanel.setData(selectedStock,
                     services.getPriceHistory().getPrices(selectedStock.getSymbol()));

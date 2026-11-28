@@ -32,8 +32,9 @@ sellers; each match is a trade; the last trade price is the stock price.
 - Four instances of one bot trader class, each on its own background thread.
 - A watchlist per user (star a stock; filter and search the market list) and price
   alerts ("rises above" / "falls below") with a pop-up, saved in the database.
-- A candlestick chart (10 s / 30 s / 1 min candles, volume bars, hover details) beside
-  the line chart, built from live trades and from trades saved in the database.
+- A candlestick chart (10 s / 30 s / 1 min / 1 hour candles, volume bars, hover details)
+  beside the line chart, built from live trades and from trades saved in the database.
+- A Market movers tab: top 5 gainers, top 5 losers, 5 most active stocks.
 - Swing GUI: login, market list, order form, live order book tables, price chart,
   portfolio, the user's own trades with profit per company, and all market trades.
 - SQLite via JDBC for accounts, holdings and trades.
@@ -55,7 +56,7 @@ sellers; each match is a trade; the last trade price is the stock price.
 | Polymorphism | `Order.acceptsPrice()`, `Trader.getTraderType()`, `PriceAlert.isTriggeredBy()` |
 | Interfaces | `TradeListener` (engine tells the GUI, database, line chart, candle history and alert monitor about trades), `AlertListener`, `StockSelectionListener`, `Runnable` |
 | Exception handling | `InsufficientFundsException`, `InsufficientSharesException`, `InvalidOrderException`, `InvalidAlertException` |
-| Collections | `PriorityQueue` order book, `HashMap` holdings, `Set` watchlist |
+| Collections | `PriorityQueue` order book, `HashMap` holdings, `Set` watchlist, `Collections.sort` with a `Comparator` for market movers |
 | Multithreading | `BotTrader` threads, `synchronized` methods, `SwingUtilities.invokeLater` |
 | File handling | CSV export |
 | Database | SQLite via JDBC |
@@ -73,6 +74,7 @@ sellers; each match is a trade; the last trade price is the stock price.
 8. Ten real companies, and the "My trades and profit" tab (added on request after stage 7)
 9. 50 companies, watchlist with search, and price alerts (added on request, 28 Nov)
 10. Candlestick chart with volume bars (added on request, 28 Nov)
+11. Market movers tab, and 1-hour candles (added on request, 28 Nov)
 
 All stages are complete. What remains is the report, the diagrams, the
 screenshots and viva preparation.

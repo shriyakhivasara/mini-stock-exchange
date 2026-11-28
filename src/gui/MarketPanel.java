@@ -268,6 +268,24 @@ public class MarketPanel extends JPanel {
         return null;
     }
 
+    /**
+     * Select a stock from somewhere else (the Market movers tab). If the
+     * search box or "Watchlist only" is hiding it, they are cleared first.
+     * Selecting the row tells the listener, just like a click would.
+     */
+    public void select(Stock stock) {
+        if (!shownStocks.contains(stock)) {
+            watchlistOnly.setSelected(false);
+            searchField.setText("");          // this rebuilds the rows
+            rebuildRows();
+        }
+        int row = shownStocks.indexOf(stock);
+        if (row >= 0) {
+            table.setRowSelectionInterval(row, row);
+            table.scrollRectToVisible(table.getCellRect(row, 0, true));
+        }
+    }
+
     /** Select the first stock (called once when the window opens). */
     public void selectFirst() {
         if (!shownStocks.isEmpty()) {

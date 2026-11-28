@@ -22,3 +22,6 @@ java -cp "out:lib/*" test.AlertTest
 echo
 echo "=== Candlestick tests ==="
 java -cp "out:lib/*" test.CandleTest
+echo
+echo "=== Market movers tests ==="
+java -cp "out:lib/*" test.MoversTest

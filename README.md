@@ -22,9 +22,11 @@ through trades made inside this program. No real market data is used.
   "Watchlist only" to see just those. Saved per user.
 - **Search** the market list by symbol or company name
 - **Candlestick chart**: a second chart tab. Trades are grouped into 10-second,
-  30-second or 1-minute candles showing open, high, low and close (green if the
+  30-second, 1-minute or 1-hour candles showing open, high, low and close (green if the
   price rose, red if it fell), with volume bars underneath. Hover over a candle
   for its exact figures. Earlier trades are rebuilt from the database on start-up.
+- **Market movers** tab: top 5 gainers, top 5 losers and the 5 most active stocks,
+  updated every second. Click one to open it.
 - **Price alerts**: "tell me when Nvidia rises above 220" or "falls below 200".
   A pop-up appears the moment a trade crosses the target. Alerts are saved, keep
   watching after you log out, and alerts that make no sense are refused
@@ -82,7 +84,8 @@ docs/            class guide, and space for the report, diagrams and screenshots
 | `test.DataTest` | database save and load, the 50 stocks, CSV export, profit calculation | 33 |
 | `test.BotTest` | two bots on threads: cash and shares are conserved | 9 |
 | `test.AlertTest` | both alert types, alerts set off by real trades, invalid alerts refused, watchlist and alerts saved and reloaded | 35 |
-| `test.CandleTest` | open/high/low/close/volume of a candle, grouping trades into periods, switching candle length, candles from live and saved trades | 26 |
+| `test.CandleTest` | open/high/low/close/volume of a candle, grouping trades into periods (10 s to 1 hour), candles from live and saved trades | 28 |
+| `test.MoversTest` | top gainers, top losers and most active, each sorted and cut correctly | 14 |
 
 `test.ConsoleDemo` prints a step-by-step walkthrough of the matching engine
 without the GUI: `java -cp out test.ConsoleDemo`.
@@ -101,6 +104,7 @@ without the GUI: `java -cp out test.ConsoleDemo`.
 | 8 | Ten real companies, and the "My trades and profit" tab | Done |
 | 9 | 50 companies, watchlist with search, and price alerts | Done |
 | 10 | Candlestick chart with volume bars | Done |
+| 11 | Market movers tab, and 1-hour candles | Done |
 
 ## Team
 
