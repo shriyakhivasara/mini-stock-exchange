@@ -4,6 +4,8 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -16,7 +18,9 @@ import data.StockDAO;
 import data.TradeDAO;
 import data.UserDAO;
 import data.WatchlistDAO;
+import data.TradeRecord;
 import engine.AlertMonitor;
+import engine.CandleHistory;
 import engine.MatchingEngine;
 import model.PriceAlert;
 import engine.PriceHistory;
@@ -58,6 +62,7 @@ public class Main {
         MatchingEngine engine = new MatchingEngine();
         PriceHistory priceHistory = new PriceHistory();
         AlertMonitor alertMonitor = new AlertMonitor();
+        CandleHistory candleHistory = new CandleHistory();
 
         try {
             database = new DatabaseManager();
@@ -79,6 +84,14 @@ public class Main {
             for (PriceAlert alert : alertDAO.loadAll(stocksBySymbol)) {
                 alertMonitor.restore(alert);
             }
+
+            // Earlier trades from the database, so the candlestick chart
+            // also shows what happened before this run.
+            DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+            for (TradeRecord record : tradeDAO.loadAll()) {
+                candleHistory.addTrade(record.getSymbol(), LocalDateTime.parse(record.getTime(), timeFormat),
+                        record.getPrice(), record.getQuantity());
+            }
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(null,
                     "Could not open the database:\n" + e.getMessage(),
@@ -90,6 +103,7 @@ public class Main {
         engine.addTradeListener(new DatabaseTradeListener(userDAO, stockDAO, tradeDAO));
         engine.addTradeListener(priceHistory);
         engine.addTradeListener(alertMonitor);
+        engine.addTradeListener(candleHistory);
         alertMonitor.addAlertListener(new DatabaseAlertListener(alertDAO));
 
         // 4. Four bot traders, each running on its own thread
@@ -113,7 +127,7 @@ public class Main {
 
         // 6. Show the login window
         ExchangeServices services = new ExchangeServices(engine, priceHistory, userDAO, tradeDAO,
-                watchlistDAO, alertDAO, alertMonitor);
+                watchlistDAO, alertDAO, alertMonitor, candleHistory);
         new LoginFrame(services).setVisible(true);
     }
 

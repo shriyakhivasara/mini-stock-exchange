@@ -9,6 +9,7 @@ import java.awt.event.ActionListener;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -35,7 +36,7 @@ import model.Trade;
  * Layout (BorderLayout):
  *   NORTH  - header with the user's name and a log out button
  *   WEST   - market list
- *   CENTER - price chart above the order book
+ *   CENTER - price chart (line or candlestick tab) above the order book
  *   EAST   - order form above the portfolio
  *   SOUTH  - three tabs: the user's own trades and profit, price alerts,
  *            and all market trades
@@ -47,11 +48,18 @@ import model.Trade;
  */
 public class MainFrame extends JFrame implements TradeListener, StockSelectionListener, AlertListener {
 
+    // The candle lengths the user can choose, and their size in seconds.
+    private static final String[] CANDLE_NAMES = {"10 seconds", "30 seconds", "1 minute"};
+    private static final int[] CANDLE_SECONDS = {10, 30, 60};
+
     private final ExchangeServices services;
     private final MatchingEngine engine;
 
     private final MarketPanel marketPanel;
     private final PriceChartPanel chartPanel;
+    private final CandlestickPanel candlePanel = new CandlestickPanel();
+    private final JComboBox<String> candleLengthBox = new JComboBox<>(CANDLE_NAMES);
+    private JTabbedPane chartTabs;
     private final OrderBookPanel orderBookPanel;
     private final OrderPanel orderPanel;
     private final PortfolioPanel portfolioPanel;
@@ -144,9 +152,36 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
     private JPanel buildCentre() {
         orderBookPanel.setPreferredSize(new Dimension(0, 205));
 
+        // The candlestick tab has a drop-down above the chart for the candle length.
+        candleLengthBox.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                refreshAll();
+            }
+        });
+        JPanel candleBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        candleBar.add(new JLabel("Each candle ="));
+        candleBar.add(candleLengthBox);
+        JLabel hint = new JLabel("Green: price rose.  Red: price fell.  Hover over a candle for its details.");
+        hint.setForeground(Theme.MUTED_TEXT);
+        candleBar.add(hint);
+        JPanel candleView = new JPanel(new BorderLayout());
+        candleView.add(candleBar, BorderLayout.NORTH);
+        candleView.add(candlePanel, BorderLayout.CENTER);
+
+        chartTabs = new JTabbedPane();
+        chartTabs.addTab("Line chart", chartPanel);
+        chartTabs.addTab("Candlesticks", candleView);
+        chartTabs.addChangeListener(new javax.swing.event.ChangeListener() {
+            @Override
+            public void stateChanged(javax.swing.event.ChangeEvent event) {
+                refreshAll();
+            }
+        });
+
         JPanel centre = new JPanel(new BorderLayout(0, 10));
         centre.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
-        centre.add(chartPanel, BorderLayout.CENTER);
+        centre.add(chartTabs, BorderLayout.CENTER);
         centre.add(orderBookPanel, BorderLayout.SOUTH);
         return centre;
     }
@@ -182,6 +217,11 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         if (selectedStock != null) {
             chartPanel.setData(selectedStock,
                     services.getPriceHistory().getPrices(selectedStock.getSymbol()));
+            int choice = candleLengthBox.getSelectedIndex();
+            candlePanel.setData(selectedStock,
+                    services.getCandleHistory().getCandles(selectedStock.getSymbol(),
+                            CANDLE_SECONDS[choice], CandlestickPanel.MAX_CANDLES),
+                    CANDLE_NAMES[choice]);
             orderBookPanel.refresh(selectedStock);
         }
 

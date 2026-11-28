@@ -199,7 +199,7 @@ public class AlertTest {
         monitor.addAlertListener(new DatabaseAlertListener(alertDAO));
         engine.addTradeListener(monitor);
         ExchangeServices services = new ExchangeServices(engine, new PriceHistory(), new UserDAO(database),
-                new TradeDAO(database), watchlistDAO, alertDAO, monitor);
+                new TradeDAO(database), watchlistDAO, alertDAO, monitor, new engine.CandleHistory());
 
         PriceAlert up = services.createAlert("asha", apple, true, apple.getLastPrice() + 5);
         PriceAlert down = services.createAlert("asha", tesla, false, tesla.getLastPrice() - 5);

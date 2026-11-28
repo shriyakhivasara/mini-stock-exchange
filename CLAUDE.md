@@ -13,7 +13,7 @@ Read `PROJECT_PLAN.md` before making changes; it holds the scope, stages and tim
   able to explain every line in a viva.
 - Do not add features outside the fixed scope in `PROJECT_PLAN.md`.
 - Work one stage at a time and update the status table in `README.md`.
-- After each change, run `./run-tests.sh` (all four test classes must pass),
+- After each change, run `./run-tests.sh` (all five test classes must pass),
   then `./run.sh` to check the GUI.
 - GUI code touches Swing only on the GUI thread; shared state read by both the
   bot threads and the GUI is reached through `synchronized` methods.

@@ -11,6 +11,7 @@ import data.TradeDAO;
 import data.UserDAO;
 import data.WatchlistDAO;
 import engine.AlertMonitor;
+import engine.CandleHistory;
 import engine.MatchingEngine;
 import engine.PriceHistory;
 import exceptions.InvalidAlertException;
@@ -20,7 +21,7 @@ import model.Stock;
 
 /**
  * The shared objects every screen needs, bundled together so they can
- * be passed around as one parameter instead of seven.
+ * be passed around as one parameter instead of eight.
  */
 public class ExchangeServices {
 
@@ -33,13 +34,14 @@ public class ExchangeServices {
     private final WatchlistDAO watchlistDAO;
     private final AlertDAO alertDAO;
     private final AlertMonitor alertMonitor;
+    private final CandleHistory candleHistory;
 
     // Traders who have logged in since the program started.
     private final Map<String, HumanTrader> activeTraders = new HashMap<>();
 
     public ExchangeServices(MatchingEngine engine, PriceHistory priceHistory, UserDAO userDAO,
                             TradeDAO tradeDAO, WatchlistDAO watchlistDAO, AlertDAO alertDAO,
-                            AlertMonitor alertMonitor) {
+                            AlertMonitor alertMonitor, CandleHistory candleHistory) {
         this.engine = engine;
         this.priceHistory = priceHistory;
         this.userDAO = userDAO;
@@ -47,6 +49,7 @@ public class ExchangeServices {
         this.watchlistDAO = watchlistDAO;
         this.alertDAO = alertDAO;
         this.alertMonitor = alertMonitor;
+        this.candleHistory = candleHistory;
     }
 
     // ---------------------------------------------------------------
@@ -98,6 +101,10 @@ public class ExchangeServices {
 
     public AlertMonitor getAlertMonitor() {
         return alertMonitor;
+    }
+
+    public CandleHistory getCandleHistory() {
+        return candleHistory;
     }
 
     /**

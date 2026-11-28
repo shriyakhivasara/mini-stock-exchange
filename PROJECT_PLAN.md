@@ -32,6 +32,8 @@ sellers; each match is a trade; the last trade price is the stock price.
 - Four instances of one bot trader class, each on its own background thread.
 - A watchlist per user (star a stock; filter and search the market list) and price
   alerts ("rises above" / "falls below") with a pop-up, saved in the database.
+- A candlestick chart (10 s / 30 s / 1 min candles, volume bars, hover details) beside
+  the line chart, built from live trades and from trades saved in the database.
 - Swing GUI: login, market list, order form, live order book tables, price chart,
   portfolio, the user's own trades with profit per company, and all market trades.
 - SQLite via JDBC for accounts, holdings and trades.
@@ -51,13 +53,13 @@ sellers; each match is a trade; the last trade price is the stock price.
 |---|---|
 | Inheritance, abstract classes | `Order` -> `LimitOrder`, `MarketOrder`; `Trader` -> `HumanTrader`, `BotTrader`; `PriceAlert` -> `PriceAboveAlert`, `PriceBelowAlert` |
 | Polymorphism | `Order.acceptsPrice()`, `Trader.getTraderType()`, `PriceAlert.isTriggeredBy()` |
-| Interfaces | `TradeListener` (engine tells the GUI, database, chart and alert monitor about trades), `AlertListener`, `StockSelectionListener`, `Runnable` |
+| Interfaces | `TradeListener` (engine tells the GUI, database, line chart, candle history and alert monitor about trades), `AlertListener`, `StockSelectionListener`, `Runnable` |
 | Exception handling | `InsufficientFundsException`, `InsufficientSharesException`, `InvalidOrderException`, `InvalidAlertException` |
 | Collections | `PriorityQueue` order book, `HashMap` holdings, `Set` watchlist |
 | Multithreading | `BotTrader` threads, `synchronized` methods, `SwingUtilities.invokeLater` |
 | File handling | CSV export |
 | Database | SQLite via JDBC |
-| GUI | Swing, including custom painting for the chart |
+| GUI | Swing, including custom painting for the line chart and the candlestick chart |
 
 ## Stages
 
@@ -70,6 +72,7 @@ sellers; each match is a trade; the last trade price is the stock price.
 7. Integration, run scripts and documentation
 8. Ten real companies, and the "My trades and profit" tab (added on request after stage 7)
 9. 50 companies, watchlist with search, and price alerts (added on request, 28 Nov)
+10. Candlestick chart with volume bars (added on request, 28 Nov)
 
 All stages are complete. What remains is the report, the diagrams, the
 screenshots and viva preparation.
