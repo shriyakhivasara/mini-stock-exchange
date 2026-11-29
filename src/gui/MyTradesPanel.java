@@ -159,8 +159,7 @@ public class MyTradesPanel extends JPanel {
                 totalLabel.setForeground(Theme.BUY_GREEN);
             }
         } else {
-            totalLabel.setText("Sell some shares to see your profit");
-            totalLabel.setForeground(Theme.MUTED_TEXT);
+            totalLabel.setText(" ");            // nothing sold yet, so no total to show
         }
     }
 }
