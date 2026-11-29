@@ -5,7 +5,7 @@ package data;
  *
  * This is separate from model.Trade on purpose: a Trade links to live
  * Trader and Stock objects, while a TradeRecord is only saved text and
- * numbers, which is all the history tables and the CSV file need.
+ * numbers, which is all the history tables need.
  */
 public class TradeRecord {
 

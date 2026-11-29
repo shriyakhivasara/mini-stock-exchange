@@ -1,11 +1,8 @@
 package test;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileReader;
 import java.util.List;
 
-import data.CsvExporter;
 import data.DatabaseManager;
 import data.DatabaseTradeListener;
 import data.ProfitCalculator;
@@ -21,7 +18,7 @@ import model.OrderSide;
 import model.Stock;
 
 /**
- * Checks the database and CSV code using a temporary database file,
+ * Checks the database code using a temporary database file,
  * so the real data/exchange.db is never touched.
  *
  * Run with:  java -cp "out:lib/*" test.DataTest     (use ; instead of : on Windows)
@@ -33,7 +30,6 @@ public class DataTest {
 
     public static void main(String[] args) throws Exception {
         File databaseFile = File.createTempFile("exchange-test", ".db");
-        File csvFile = File.createTempFile("trades-test", ".csv");
         databaseFile.delete();   // let SQLite create it fresh
 
         DatabaseManager database = new DatabaseManager(databaseFile.getPath());
@@ -133,22 +129,6 @@ public class DataTest {
         check("profit: selling 5 at 100 is a loss of 50", same(mixed.getProfit(), -50.00));
         check("profit: the loss margin is -9.09%", same(mixed.getProfitMarginPercent(), -50.0 / 550.0 * 100.0));
 
-        records = tradeDAO.loadAll().subList(0, 1);   // the CSV checks below use the first trade only
-
-        // --- CSV ---
-        int written = new CsvExporter().export(records, csvFile);
-        String header;
-        String firstRow;
-        try (BufferedReader reader = new BufferedReader(new FileReader(csvFile))) {
-            header = reader.readLine();
-            firstRow = reader.readLine();
-        }
-        check("csv: reports one trade written", written == 1);
-        check("csv: first line is the header",
-                "Trade ID,Time,Stock,Buyer,Seller,Quantity,Price,Value".equals(header));
-        check("csv: second line holds the trade",
-                firstRow != null && firstRow.endsWith("AAPL,Asha,Ravi,10,101.00,1010.00"));
-
         database.close();
 
         // --- A database file from an older version is rebuilt ---
@@ -167,7 +147,6 @@ public class DataTest {
         oldFile.delete();
 
         databaseFile.delete();
-        csvFile.delete();
 
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");

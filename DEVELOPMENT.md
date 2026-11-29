@@ -24,7 +24,7 @@ stages and timeline.
 - `src/model` plain data classes
 - `src/engine` order book and matching
 - `src/exceptions` custom exceptions
-- `src/data` JDBC and CSV
+- `src/data` JDBC
 - `src/bot` the bot trader
 - `src/gui` Swing screens
 - `src/test` plain-Java tests and the console demo

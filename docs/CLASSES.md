@@ -58,7 +58,6 @@ of the report.
 | `TradeRecord` | One saved row of the trades table | Plain data class |
 | `StockProfit` | One user's buying, selling and profit in one stock | Encapsulated calculation |
 | `ProfitCalculator` | Builds a `StockProfit` per company from a user's trades | `LinkedHashMap` |
-| `CsvExporter` | Writes trade history to a CSV file | File handling, try-with-resources |
 | `DatabaseTradeListener` | Saves each trade as it happens | Implements an interface |
 
 ## bot
@@ -81,7 +80,7 @@ of the report.
 | `OrderBookPanel` | Buy and sell orders for the selected stock | `JTable` |
 | `OrderPanel` | Form for placing an order | Event handling, `try`/`catch` |
 | `PortfolioPanel` | Cash, holdings and total worth | `JTable` |
-| `TradeHistoryPanel` | All recent market trades and the CSV export button | `JFileChooser`, exception handling |
+| `TradeHistoryPanel` | All recent market trades | `JTable`, exception handling |
 | `MyTradesPanel` | The user's own trades and profit per company | `JTable`, uses `ProfitCalculator` |
 | `SignColourRenderer` | Colours gains green and losses red in tables | Extending a library class |
 | `StockSelectionListener` | "Tell me which stock was clicked" | Interface |
@@ -94,7 +93,7 @@ of the report.
 | Class | Purpose |
 |---|---|
 | `EngineTest` | 40 checks of the matching rules and exceptions |
-| `DataTest` | 33 checks of the database, the 50 stocks, CSV and profit code |
+| `DataTest` | 30 checks of the database, the 50 stocks and profit code |
 | `BotTest` | 9 checks that two bots on threads keep the exchange consistent |
 | `AlertTest` | 35 checks of alerts, the alert monitor, the watchlist and their database tables |
 | `CandleTest` | 28 checks of candles, grouping trades into periods (up to 1 hour), and rebuilding candles from the database |

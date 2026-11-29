@@ -51,10 +51,6 @@ public class MarketMoversPanel extends JPanel {
         tables.add(active);
         add(tables, BorderLayout.CENTER);
 
-        JLabel hint = new JLabel("Change is since the program started. Click a stock to open it.");
-        hint.setForeground(Theme.MUTED_TEXT);
-        add(hint, BorderLayout.SOUTH);
-
         refresh();
     }
 
