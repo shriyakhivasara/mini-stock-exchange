@@ -38,6 +38,7 @@ sellers; each match is a trade; the last trade price is the stock price.
 - Swing GUI: login, market list, order form, live order book tables, price chart,
   portfolio, the user's own trades with profit per company, and all market trades.
 - SQLite via JDBC for accounts, holdings and trades.
+- CSV export of trade history.
 
 ## Languages and libraries
 
@@ -57,6 +58,7 @@ sellers; each match is a trade; the last trade price is the stock price.
 | Exception handling | `InsufficientFundsException`, `InsufficientSharesException`, `InvalidOrderException`, `InvalidAlertException` |
 | Collections | `PriorityQueue` order book, `HashMap` holdings, `Set` watchlist, `Collections.sort` with a `Comparator` for market movers |
 | Multithreading | `BotTrader` threads, `synchronized` methods, `SwingUtilities.invokeLater` |
+| File handling | CSV export |
 | Database | SQLite via JDBC |
 | GUI | Swing, including custom painting for the line chart and the candlestick chart |
 
@@ -65,7 +67,7 @@ sellers; each match is a trade; the last trade price is the stock price.
 1. Project skeleton and model classes
 2. Order book and matching engine, with a console test
 3. Custom exceptions and validation
-4. Database
+4. Database and CSV export
 5. GUI screens
 6. Bot trader and live refresh
 7. Integration, run scripts and documentation

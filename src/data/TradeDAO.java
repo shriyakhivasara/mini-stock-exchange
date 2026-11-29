@@ -59,7 +59,7 @@ public class TradeDAO {
         }
     }
 
-    /** Every trade ever made, oldest first. Used to rebuild the candlestick chart. */
+    /** Every trade ever made, oldest first. Used by the CSV export. */
     public List<TradeRecord> loadAll() throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM trades ORDER BY id";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {

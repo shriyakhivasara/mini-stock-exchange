@@ -35,6 +35,7 @@ through trades made inside this program. No real market data is used.
 - "My trades and profit": every trade you made, plus per company the average buy
   price, average sell price, profit and profit margin
 - Accounts, holdings, prices and every trade saved in a SQLite database
+- Trade history export to CSV
 - Custom exceptions for invalid orders, insufficient cash and insufficient shares
 
 ## How to run
@@ -64,12 +65,12 @@ src/
   model/         the things on an exchange: Order, Trader, Stock, Trade
   engine/        order book, matching engine, trade listener, price history
   exceptions/    the custom exception classes
-  data/          SQLite database access (JDBC)
+  data/          SQLite database access (JDBC) and CSV export
   bot/           the computer-controlled trader
   gui/           Swing windows and panels
   test/          tests and a console demo
 lib/             the SQLite JDBC driver jar
-data/            the database file (created when you run)
+data/            the database file and exported CSVs (created when you run)
 docs/            class guide, and space for the report, diagrams and screenshots
 ```
 
@@ -80,7 +81,7 @@ docs/            class guide, and space for the report, diagrams and screenshots
 | Test | What it checks | Checks |
 |---|---|---|
 | `test.EngineTest` | matching rules and every exception | 40 |
-| `test.DataTest` | database save and load, the 50 stocks, profit calculation | 30 |
+| `test.DataTest` | database save and load, the 50 stocks, CSV export, profit calculation | 33 |
 | `test.BotTest` | two bots on threads: cash and shares are conserved | 9 |
 | `test.AlertTest` | both alert types, alerts set off by real trades, invalid alerts refused, watchlist and alerts saved and reloaded | 35 |
 | `test.CandleTest` | open/high/low/close/volume of a candle, grouping trades into periods (10 s to 1 hour), candles from live and saved trades | 28 |
@@ -96,7 +97,7 @@ without the GUI: `java -cp out test.ConsoleDemo`.
 | 1 | Project skeleton and model classes | Done |
 | 2 | Order book and matching engine | Done |
 | 3 | Custom exceptions and validation | Done |
-| 4 | Database (SQLite) | Done |
+| 4 | Database (SQLite) and CSV export | Done |
 | 5 | Swing GUI | Done |
 | 6 | Bot trader and live refresh | Done |
 | 7 | Integration, run scripts and documentation | Done |
