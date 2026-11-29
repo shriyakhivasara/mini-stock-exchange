@@ -15,18 +15,30 @@ import model.Stock;
 import model.Trade;
 import model.Trader;
 
+/**
+ * Console demo of the matching engine, with no GUI and no database.
+ *
+ * It lists four of the stocks, places a series of orders on one of them, and
+ * prints what the engine does with each. Useful for understanding the
+ * matching rules and for screenshots in the report.
+ *
+ * Run with:  java -cp out test.ConsoleDemo
+ */
 public class ConsoleDemo {
+
     private static MatchingEngine engine;
 
     public static void main(String[] args) {
         engine = new MatchingEngine();
 
+        // A few of the stocks on our exchange.
         Stock apple = new Stock("AAPL", "Apple", 100.00);
         engine.addStock(apple);
         engine.addStock(new Stock("MSFT", "Microsoft", 530.00));
         engine.addStock(new Stock("TSLA", "Tesla", 400.00));
         engine.addStock(new Stock("NFLX", "Netflix", 100.00));
 
+        // Print a line every time a trade happens (TradeListener interface).
         engine.addTradeListener(new TradeListener() {
             @Override
             public void onTrade(Trade trade) {
@@ -79,6 +91,7 @@ public class ConsoleDemo {
         System.out.println("Trades made: " + engine.getTrades().size());
     }
 
+    /** Send one order to the engine and report what happened. */
     private static void place(Order order) {
         System.out.println("  " + order);
         try {
@@ -87,6 +100,8 @@ public class ConsoleDemo {
                 System.out.println("    no match, order is waiting");
             }
         } catch (ExchangeException e) {
+            // One catch handles every kind of rejection, because all our
+            // custom exceptions extend ExchangeException.
             System.out.println("    REJECTED (" + e.getClass().getSimpleName() + "): " + e.getMessage());
         }
     }

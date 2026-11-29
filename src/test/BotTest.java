@@ -8,7 +8,16 @@ import model.LimitOrder;
 import model.OrderSide;
 import model.Stock;
 
+/**
+ * Runs two bots at high speed on their own threads for a few seconds,
+ * then checks that the exchange is still consistent: no cash or shares
+ * were created or lost, and nobody spent money they did not have.
+ * This is the test that would catch a multithreading bug.
+ *
+ * Run with:  java -cp out test.BotTest
+ */
 public class BotTest {
+
     private static int passed = 0;
     private static int failed = 0;
 
@@ -17,6 +26,7 @@ public class BotTest {
         engine.addStock(new Stock("TECH", "TechNova Ltd", 100.00));
         engine.addStock(new Stock("FOOD", "FoodBazaar Inc", 25.00));
 
+        // A 2 millisecond delay makes the bots trade hundreds of times a second.
         BotTrader alpha = new BotTrader("Bot Alpha", engine, 2);
         BotTrader beta = new BotTrader("Bot Beta", engine, 2);
 
@@ -29,11 +39,11 @@ public class BotTest {
         alphaThread.start();
         betaThread.start();
 
-        Thread.sleep(3000);
+        Thread.sleep(3000);                 // let them trade for 3 seconds
 
         alpha.stop();
         beta.stop();
-        alphaThread.join();
+        alphaThread.join();                 // wait until both threads have finished
         betaThread.join();
 
         int trades = engine.getTradeCount();
@@ -65,6 +75,7 @@ public class BotTest {
         }
     }
 
+    /** If the best buyer would pay at least what the best seller asks, a trade was missed. */
     private static boolean bookIsNotCrossed(MatchingEngine engine, String symbol) {
         List<LimitOrder> buys = engine.getWaitingOrders(symbol, OrderSide.BUY);
         List<LimitOrder> sells = engine.getWaitingOrders(symbol, OrderSide.SELL);

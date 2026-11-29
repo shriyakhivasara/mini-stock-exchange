@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
@@ -30,7 +32,25 @@ import model.PriceAlert;
 import model.Stock;
 import model.Trade;
 
+/**
+ * The main trading window. It arranges the panels and keeps them up to date.
+ *
+ * Layout (BorderLayout):
+ *   NORTH  - header with the user's name and a log out button
+ *   WEST   - market list
+ *   CENTER - price chart (line or candlestick tab) above the order book
+ *   EAST   - order form above the portfolio
+ *   SOUTH  - four tabs: the user's own trades and profit, market movers,
+ *            price alerts, and all market trades
+ *
+ * It implements three interfaces:
+ *   - TradeListener: the engine tells it when a trade happens
+ *   - StockSelectionListener: the market list tells it which stock was clicked
+ *   - AlertListener: the alert monitor tells it when a price alert goes off
+ */
 public class MainFrame extends JFrame implements TradeListener, StockSelectionListener, AlertListener {
+
+    // The candle lengths the user can choose, and their size in seconds.
     private static final String[] CANDLE_NAMES = {"10 seconds", "30 seconds", "1 minute", "1 hour"};
     private static final int[] CANDLE_SECONDS = {10, 30, 60, 3600};
 
@@ -54,7 +74,7 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
 
     private final Timer refreshTimer;
     private Stock selectedStock;
-    private int tradesShown = -1;
+    private int tradesShown = -1;          // trade count when the history table was last loaded
 
     public MainFrame(ExchangeServices services, HumanTrader trader) {
         super("Mini Stock Exchange");
@@ -70,7 +90,8 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         historyPanel = new TradeHistoryPanel(services.getTradeDAO());
         myTradesPanel = new MyTradesPanel(services.getTradeDAO(), trader);
         alertsPanel = new AlertsPanel(services, trader.getUsername());
-
+        // Clicking a stock on the Market movers tab selects it in the market list,
+        // which then updates the chart, order book and order form as usual.
         moversPanel = new MarketMoversPanel(engine.getStocks(), services.getCandleHistory(),
                 new StockSelectionListener() {
                     @Override
@@ -89,13 +110,27 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
 
         marketPanel.setPreferredSize(new Dimension(380, 0));
 
-        setSize(1400, 860);
-        setMinimumSize(new Dimension(1200, 720));
+        // Fit the window on the screen. Laptops with small or scaled screens
+        // (common on Windows) have less room than 1400 x 860, so there the
+        // order book and bottom tabs are made shorter to leave space for the chart.
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int width = Math.min(1400, screen.width);
+        int height = Math.min(860, screen.height);
+        if (height < 860) {
+            orderBookPanel.setPreferredSize(new Dimension(0, 150));
+            bottomTabs.setPreferredSize(new Dimension(0, 170));
+        }
+        setMinimumSize(new Dimension(Math.min(1000, width), Math.min(600, height)));
+        setSize(width, height);
         setLocationRelativeTo(null);
 
+        // Ask the engine to call onTrade() on this window, and the alert
+        // monitor to call alertTriggered().
         engine.addTradeListener(this);
         services.getAlertMonitor().addAlertListener(this);
 
+        // Orders can join the book without any trade happening, so also
+        // refresh once a second. A Swing Timer runs on the GUI thread.
         refreshTimer = new Timer(1000, new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent event) {
@@ -104,7 +139,7 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         });
         refreshTimer.start();
 
-        marketPanel.selectFirst();
+        marketPanel.selectFirst();         // triggers stockSelected()
     }
 
     private JPanel buildHeader(HumanTrader trader) {
@@ -139,6 +174,7 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
     private JPanel buildCentre() {
         orderBookPanel.setPreferredSize(new Dimension(0, 205));
 
+        // The candlestick tab has a drop-down above the chart for the candle length.
         candleLengthBox.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent event) {
@@ -172,6 +208,7 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         return centre;
     }
 
+    /** Two tabs sharing the bottom of the window. */
     private JTabbedPane buildBottomTabs() {
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("My trades and profit", myTradesPanel);
@@ -191,6 +228,11 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         return right;
     }
 
+    // ---------------------------------------------------------------
+    // Keeping the screen up to date
+    // ---------------------------------------------------------------
+
+    /** Redraw every panel from the current state of the exchange. */
     public void refreshAll() {
         marketPanel.refresh();
         portfolioPanel.refresh();
@@ -207,6 +249,7 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
             orderBookPanel.refresh(selectedStock);
         }
 
+        // Reading the database is slower, so only do it after a new trade.
         int tradeCount = engine.getTradeCount();
         if (tradeCount != tradesShown) {
             historyPanel.refresh();
@@ -215,6 +258,11 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         }
     }
 
+    /**
+     * Called by the engine after every trade, possibly from the bot's
+     * thread. Swing components may only be touched from the GUI thread,
+     * so invokeLater() hands the refresh over to that thread.
+     */
     @Override
     public void onTrade(Trade trade) {
         SwingUtilities.invokeLater(new Runnable() {
@@ -225,6 +273,7 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         });
     }
 
+    /** Called by MarketPanel when the user clicks a stock. */
     @Override
     public void stockSelected(Stock stock) {
         selectedStock = stock;
@@ -233,6 +282,11 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         refreshAll();
     }
 
+    /**
+     * Called by the alert monitor, on a bot's thread, when ANY user's alert
+     * goes off. Only this user's alerts get a pop-up. The pop-up is not
+     * modal, so trading carries on while it is open.
+     */
     @Override
     public void alertTriggered(final PriceAlert alert) {
         if (!alert.getUsername().equals(trader.getUsername())) {

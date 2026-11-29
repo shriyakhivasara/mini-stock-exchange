@@ -1,6 +1,11 @@
 package exceptions;
 
+/**
+ * Thrown when a trader tries to sell more shares than they have free.
+ * (There is no short selling on this exchange.)
+ */
 public class InsufficientSharesException extends ExchangeException {
+
     private final String symbol;
     private final int required;
     private final int available;

@@ -3,7 +3,14 @@ package model;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+/**
+ * A completed deal: one buyer and one seller exchanged some shares
+ * at one price. Created by the matching engine, never by hand.
+ *
+ * All fields are final because a trade that has happened cannot change.
+ */
 public class Trade {
+
     private static int nextId = 1;
     private static final DateTimeFormatter TIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -58,6 +65,7 @@ public class Trade {
         return time.format(TIME_FORMAT);
     }
 
+    /** Total money that changed hands: shares x price. */
     public double getValue() {
         return quantity * price;
     }

@@ -17,30 +17,46 @@ import javax.swing.JPanel;
 import model.Candle;
 import model.Stock;
 
+/**
+ * A candlestick chart with volume bars, drawn by hand with Graphics2D.
+ *
+ * Each candle shows one period:
+ *   - the thick body runs from the open price to the close price,
+ *     green if the price rose and red if it fell;
+ *   - the thin line (the "wick") runs from the lowest to the highest price.
+ * Under the candles, a bar for each period shows how many shares traded.
+ *
+ * Moving the mouse over a candle shows its exact open, high, low, close
+ * and volume in a small box.
+ */
 public class CandlestickPanel extends JPanel {
-    public static final int MAX_CANDLES = 60;
-    private static final int MIN_SLOTS = 20;
 
-    private static final int LEFT = 70;
+    public static final int MAX_CANDLES = 60;
+    private static final int MIN_SLOTS = 20;   // with few candles, draw them wider (as if 20 fit)
+
+    private static final int LEFT = 70;      // space for the price labels
     private static final int RIGHT = 18;
-    private static final int TOP = 42;
-    private static final int BOTTOM = 26;
-    private static final int GAP = 12;
+    private static final int TOP = 42;       // space for the title
+    private static final int BOTTOM = 26;    // space for the time labels
+    private static final int GAP = 12;       // space between candles and volume bars
     private static final int GRID_LINES = 4;
+    private static final int MIN_PRICE_HEIGHT = 40;         // below this, the candles are not drawn
+    private static final int MIN_HEIGHT_WITH_VOLUME = 140;  // below this, the volume bars are left out
 
     private static final Color GRID = new Color(232, 235, 240);
-    private static final Color VOLUME_UP = new Color(0, 135, 75, 110);
-    private static final Color VOLUME_DOWN = new Color(200, 45, 45, 110);
+    private static final Color VOLUME_UP = new Color(0, 135, 75, 110);     // see-through green
+    private static final Color VOLUME_DOWN = new Color(200, 45, 45, 110);  // see-through red
 
     private Stock stock;
     private List<Candle> candles = new ArrayList<>();
     private String periodName = "10 seconds";
-    private int hoveredIndex = -1;
+    private int hoveredIndex = -1;           // the candle under the mouse, or -1
 
     public CandlestickPanel() {
         setBackground(Color.WHITE);
         setBorder(BorderFactory.createLineBorder(new Color(210, 214, 220)));
 
+        // Work out which candle the mouse is over, and redraw to show its details.
         addMouseMotionListener(new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent event) {
@@ -60,6 +76,7 @@ public class CandlestickPanel extends JPanel {
         });
     }
 
+    /** Give the chart new candles and ask Swing to redraw it. */
     public void setData(Stock stock, List<Candle> candles, String periodName) {
         this.stock = stock;
         this.candles = candles;
@@ -70,11 +87,16 @@ public class CandlestickPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * The width given to each candle. The candles fill the chart from the left;
+     * while there are fewer than 20 they are drawn wider so they are easy to see.
+     */
     private double slotWidth() {
         int chartWidth = getWidth() - LEFT - RIGHT;
         return (double) chartWidth / Math.max(MIN_SLOTS, candles.size());
     }
 
+    /** Which candle is drawn at this x position, or -1 if none. */
     private int candleAt(int x) {
         if (x < LEFT) {
             return -1;
@@ -88,7 +110,7 @@ public class CandlestickPanel extends JPanel {
 
     @Override
     protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
+        super.paintComponent(g);            // clears the background
         if (stock == null) {
             return;
         }
@@ -101,13 +123,30 @@ public class CandlestickPanel extends JPanel {
 
         int chartWidth = getWidth() - LEFT - RIGHT;
         int totalHeight = getHeight() - TOP - BOTTOM;
-        if (chartWidth <= 0 || totalHeight <= 60) {
+        if (chartWidth <= 0 || totalHeight < MIN_PRICE_HEIGHT) {
+            // On small or scaled laptop screens the panel can be very short.
+            // Say so, instead of leaving the chart blank.
+            g2.setColor(Theme.MUTED_TEXT);
+            g2.setFont(new Font("SansSerif", Font.PLAIN, 12));
+            g2.drawString("Make the window taller to see the candles.", LEFT, Math.min(getHeight() - 4, TOP + 14));
             return;
         }
-
-        int priceHeight = (totalHeight - GAP) * 3 / 4;
-        int volumeTop = TOP + priceHeight + GAP;
-        int volumeHeight = totalHeight - priceHeight - GAP;
+        // Normally the top three quarters hold the candles and the bottom quarter
+        // the volume bars. If there is too little room, the volume bars are left
+        // out so the candles still get drawn.
+        boolean showVolume = totalHeight >= MIN_HEIGHT_WITH_VOLUME;
+        int priceHeight;
+        int volumeTop;
+        int volumeHeight;
+        if (showVolume) {
+            priceHeight = (totalHeight - GAP) * 3 / 4;
+            volumeTop = TOP + priceHeight + GAP;
+            volumeHeight = totalHeight - priceHeight - GAP;
+        } else {
+            priceHeight = totalHeight;
+            volumeTop = 0;
+            volumeHeight = 0;
+        }
 
         if (candles.isEmpty()) {
             g2.setColor(Theme.MUTED_TEXT);
@@ -116,6 +155,7 @@ public class CandlestickPanel extends JPanel {
             return;
         }
 
+        // Price range: from the lowest low to the highest high, with a little room.
         double lowest = candles.get(0).getLow();
         double highest = candles.get(0).getHigh();
         int biggestVolume = 1;
@@ -129,7 +169,9 @@ public class CandlestickPanel extends JPanel {
         highest += room;
 
         drawPriceGrid(g2, chartWidth, priceHeight, lowest, highest);
-        drawVolumeAxis(g2, chartWidth, volumeTop, volumeHeight, biggestVolume);
+        if (showVolume) {
+            drawVolumeAxis(g2, chartWidth, volumeTop, volumeHeight, biggestVolume);
+        }
 
         double slot = slotWidth();
         int bodyWidth = Math.max(3, (int) (slot * 0.6));
@@ -137,7 +179,9 @@ public class CandlestickPanel extends JPanel {
             Candle candle = candles.get(i);
             int centreX = LEFT + (int) (slot * i + slot / 2);
             drawCandle(g2, candle, centreX, bodyWidth, priceHeight, lowest, highest);
-            drawVolumeBar(g2, candle, centreX, bodyWidth, volumeTop, volumeHeight, biggestVolume);
+            if (showVolume) {
+                drawVolumeBar(g2, candle, centreX, bodyWidth, volumeTop, volumeHeight, biggestVolume);
+            }
         }
 
         drawTimeLabels(g2, slot);
@@ -147,6 +191,7 @@ public class CandlestickPanel extends JPanel {
         }
     }
 
+    /** Turn a price into a y position: higher prices are nearer the top. */
     private int priceToY(double price, int priceHeight, double lowest, double highest) {
         return TOP + (int) ((highest - price) / (highest - lowest) * priceHeight);
     }
@@ -161,11 +206,13 @@ public class CandlestickPanel extends JPanel {
         }
         g2.setColor(colour);
 
+        // The wick: a thin line from the low to the high.
         int highY = priceToY(candle.getHigh(), priceHeight, lowest, highest);
         int lowY = priceToY(candle.getLow(), priceHeight, lowest, highest);
         g2.setStroke(new BasicStroke(1.2f));
         g2.drawLine(centreX, highY, centreX, lowY);
 
+        // The body: a box from the open to the close (at least 1 pixel tall).
         int openY = priceToY(candle.getOpen(), priceHeight, lowest, highest);
         int closeY = priceToY(candle.getClose(), priceHeight, lowest, highest);
         int bodyTop = Math.min(openY, closeY);
@@ -207,6 +254,7 @@ public class CandlestickPanel extends JPanel {
         g2.drawString(priceText, getWidth() - RIGHT - textWidth, 26);
     }
 
+    /** Horizontal lines with the price each one stands for. */
     private void drawPriceGrid(Graphics2D g2, int chartWidth, int priceHeight, double lowest, double highest) {
         g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
         for (int i = 0; i <= GRID_LINES; i++) {
@@ -225,12 +273,13 @@ public class CandlestickPanel extends JPanel {
         g2.drawLine(LEFT, volumeTop + volumeHeight, LEFT + chartWidth, volumeTop + volumeHeight);
         g2.setColor(Theme.MUTED_TEXT);
         g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
-
+        // "Volume" on the first line, and the tallest bar's size under it.
         String max = "max " + biggestVolume;
         g2.drawString("Volume", LEFT - g2.getFontMetrics().stringWidth("Volume") - 6, volumeTop + 10);
         g2.drawString(max, LEFT - g2.getFontMetrics().stringWidth(max) - 6, volumeTop + 24);
     }
 
+    /** The start time under every few candles, so the labels do not overlap. */
     private void drawTimeLabels(Graphics2D g2, double slot) {
         g2.setColor(Theme.MUTED_TEXT);
         g2.setFont(new Font("SansSerif", Font.PLAIN, 10));
@@ -242,7 +291,9 @@ public class CandlestickPanel extends JPanel {
         }
     }
 
+    /** A small box with the details of the candle under the mouse. */
     private void drawHoverBox(Graphics2D g2, Candle candle, int centreX) {
+        // A faint vertical line marks which candle is meant.
         g2.setColor(new Color(0, 0, 0, 40));
         g2.setStroke(new BasicStroke(1f));
         g2.drawLine(centreX, TOP, centreX, getHeight() - BOTTOM);
@@ -265,6 +316,7 @@ public class CandlestickPanel extends JPanel {
         boxWidth += 16;
         int boxHeight = lineHeight * lines.length + 10;
 
+        // Put the box on the side of the candle that has more room.
         int boxX = centreX + 12;
         if (boxX + boxWidth > getWidth() - RIGHT) {
             boxX = centreX - 12 - boxWidth;

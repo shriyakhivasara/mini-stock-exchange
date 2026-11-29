@@ -17,7 +17,13 @@ import engine.CandleHistory;
 import engine.MarketMovers;
 import model.Stock;
 
+/**
+ * The "Market movers" tab: three small tables side by side showing the
+ * top 5 gainers, the top 5 losers and the 5 most active stocks.
+ * Clicking a row switches the whole window to that stock.
+ */
 public class MarketMoversPanel extends JPanel {
+
     private static final int HOW_MANY = 5;
 
     private final List<Stock> stocks;
@@ -52,13 +58,19 @@ public class MarketMoversPanel extends JPanel {
         refresh();
     }
 
+    /** Recalculate the three lists (called every second). */
     public void refresh() {
         gainers.show(MarketMovers.topGainers(stocks, HOW_MANY), false);
         losers.show(MarketMovers.topLosers(stocks, HOW_MANY), false);
         active.show(MarketMovers.mostActive(stocks, candleHistory, HOW_MANY), true);
     }
 
+    /**
+     * One titled table. It is an inner class (it uses the outer panel's
+     * listener and candle history) because only this panel needs it.
+     */
     private class MoverTable extends JPanel {
+
         private final ReadOnlyTableModel model;
         private final JTable table;
         private List<Stock> shown = new ArrayList<>();
@@ -92,6 +104,7 @@ public class MarketMoversPanel extends JPanel {
             add(new JScrollPane(table), BorderLayout.CENTER);
         }
 
+        /** Fill the table, keeping the row count fixed so it does not flicker. */
         void show(List<Stock> list, boolean showVolume) {
             shown = list;
             model.setRowCount(0);

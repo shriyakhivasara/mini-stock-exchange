@@ -17,7 +17,14 @@ import data.TradeDAO;
 import data.TradeRecord;
 import model.HumanTrader;
 
+/**
+ * The logged-in user's own history, in two tables:
+ *   - left:  every trade they made, newest first
+ *   - right: per company, what they bought and sold, at what average
+ *            prices, and the profit and profit margin on what they sold
+ */
 public class MyTradesPanel extends JPanel {
+
     private final TradeDAO tradeDAO;
     private final String username;
     private final ProfitCalculator calculator = new ProfitCalculator();
@@ -71,9 +78,10 @@ public class MyTradesPanel extends JPanel {
         return panel;
     }
 
+    /** Reload the user's trades from the database and redo the sums. */
     public void refresh() {
         try {
-            List<TradeRecord> records = tradeDAO.loadForUser(username);
+            List<TradeRecord> records = tradeDAO.loadForUser(username);   // oldest first
             fillTradesTable(records);
             fillProfitTable(calculator.calculate(records, username));
         } catch (SQLException e) {
@@ -83,14 +91,14 @@ public class MyTradesPanel extends JPanel {
 
     private void fillTradesTable(List<TradeRecord> records) {
         tradesModel.setRowCount(0);
-
+        // Walk the list backwards so the newest trade is the top row.
         for (int i = records.size() - 1; i >= 0; i--) {
             TradeRecord record = records.get(i);
 
             String action;
             String otherTrader;
             if (record.wasBoughtBy(username) && record.wasSoldBy(username)) {
-                action = "Bought and sold";
+                action = "Bought and sold";      // the user's own two orders matched
                 otherTrader = "myself";
             } else if (record.wasBoughtBy(username)) {
                 action = "Bought";
@@ -121,6 +129,7 @@ public class MyTradesPanel extends JPanel {
             totalProfit += summary.getProfit();
             totalCost += summary.getCostOfSharesSold();
 
+            // Until something is sold there is no sell price or profit to show.
             String averageSell = "-";
             String profit = "";
             String margin = "";

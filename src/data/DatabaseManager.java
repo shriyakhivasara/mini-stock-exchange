@@ -7,18 +7,34 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
+/**
+ * Opens the SQLite database file and makes sure its tables exist.
+ *
+ * SQLite stores the whole database in one file (data/exchange.db), so
+ * there is no database server to install. We talk to it through JDBC,
+ * Java's standard database interface, using the driver jar in lib/.
+ *
+ * The other classes in this package (the DAOs) borrow the connection
+ * from here to run their SQL.
+ */
 public class DatabaseManager {
+
     public static final String DEFAULT_FILE = "data/exchange.db";
 
+    // Increase this number whenever the tables or the default stocks change.
+    // A database file made by an older version is then cleared and rebuilt.
     private static final int SCHEMA_VERSION = 3;
 
     private final Connection connection;
 
+    /** Open the normal database file used by the application. */
     public DatabaseManager() throws SQLException {
         this(DEFAULT_FILE);
     }
 
+    /** Open a database at any path (the tests use a temporary file). */
     public DatabaseManager(String filePath) throws SQLException {
+        // Make sure the folder exists, or SQLite cannot create the file.
         File folder = new File(filePath).getAbsoluteFile().getParentFile();
         if (folder != null) {
             folder.mkdirs();
@@ -28,6 +44,12 @@ public class DatabaseManager {
         createTables();
     }
 
+    /**
+     * SQLite keeps one spare number in every database file, called
+     * user_version. We store our SCHEMA_VERSION there. If the file holds
+     * a different number, its tables no longer match this program, so
+     * they are dropped and createTables() builds them again, empty.
+     */
     private void resetIfOutOfDate() throws SQLException {
         try (Statement statement = connection.createStatement()) {
             int storedVersion;
@@ -47,6 +69,7 @@ public class DatabaseManager {
         }
     }
 
+    /** "IF NOT EXISTS" makes this safe to run every time the program starts. */
     private void createTables() throws SQLException {
         try (Statement statement = connection.createStatement()) {
             statement.executeUpdate(
@@ -81,12 +104,14 @@ public class DatabaseManager {
                     + " quantity INTEGER NOT NULL,"
                     + " price    REAL NOT NULL)");
 
+            // The stocks each user has starred.
             statement.executeUpdate(
                     "CREATE TABLE IF NOT EXISTS watchlist ("
                     + " username TEXT NOT NULL,"
                     + " symbol   TEXT NOT NULL,"
                     + " PRIMARY KEY (username, symbol))");
 
+            // Price alerts. triggered_price stays NULL until the alert goes off.
             statement.executeUpdate(
                     "CREATE TABLE IF NOT EXISTS alerts ("
                     + " id        INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -104,6 +129,7 @@ public class DatabaseManager {
         return connection;
     }
 
+    /** Call once when the program exits. */
     public void close() {
         try {
             connection.close();

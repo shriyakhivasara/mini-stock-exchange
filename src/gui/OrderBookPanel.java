@@ -15,7 +15,12 @@ import model.LimitOrder;
 import model.OrderSide;
 import model.Stock;
 
+/**
+ * Shows the waiting orders for the selected stock: buy orders on the
+ * left (highest price first) and sell orders on the right (lowest first).
+ */
 public class OrderBookPanel extends JPanel {
+
     private static final int MAX_ROWS = 15;
     private static final String[] COLUMNS = {"Price", "Shares", "Trader"};
 
@@ -50,6 +55,7 @@ public class OrderBookPanel extends JPanel {
         return panel;
     }
 
+    /** Reload both tables for the given stock. */
     public void refresh(Stock stock) {
         if (stock == null) {
             return;
@@ -59,7 +65,7 @@ public class OrderBookPanel extends JPanel {
     }
 
     private void fill(ReadOnlyTableModel model, List<LimitOrder> orders) {
-        model.setRowCount(0);
+        model.setRowCount(0);               // remove the old rows
         int rows = Math.min(orders.size(), MAX_ROWS);
         for (int i = 0; i < rows; i++) {
             LimitOrder order = orders.get(i);

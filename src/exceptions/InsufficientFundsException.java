@@ -1,6 +1,11 @@
 package exceptions;
 
+/**
+ * Thrown when a trader tries to buy more than their free cash can pay for.
+ * It carries the two amounts so the GUI can show a helpful message.
+ */
 public class InsufficientFundsException extends ExchangeException {
+
     private final double required;
     private final double available;
 

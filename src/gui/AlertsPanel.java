@@ -22,7 +22,16 @@ import exceptions.InvalidAlertException;
 import model.PriceAlert;
 import model.Stock;
 
+/**
+ * The "Price alerts" tab: a form to set an alert, and a table of the
+ * user's alerts with their status.
+ *
+ * An alert that makes no sense (for example "Apple rises above 300"
+ * when Apple is already at 340) is refused with InvalidAlertException,
+ * and the message is shown to the user.
+ */
 public class AlertsPanel extends JPanel {
+
     private static final String RISES = "rises above";
     private static final String FALLS = "falls below";
 
@@ -103,10 +112,11 @@ public class AlertsPanel extends JPanel {
         refresh();
     }
 
+    /** Called by MainFrame when the user clicks a stock in the market list. */
     public void setStock(Stock stock) {
         int index = stocks.indexOf(stock);
         if (index >= 0) {
-            stockBox.setSelectedIndex(index);
+            stockBox.setSelectedIndex(index);    // also calls suggestTarget()
         }
     }
 
@@ -114,6 +124,7 @@ public class AlertsPanel extends JPanel {
         return stocks.get(stockBox.getSelectedIndex());
     }
 
+    /** Fill in a sensible target: 2% above or below the current price. */
     private void suggestTarget() {
         Stock stock = getChosenStock();
         double price = stock.getLastPrice();
@@ -160,6 +171,7 @@ public class AlertsPanel extends JPanel {
         }
     }
 
+    /** Reload the table from the alert monitor (called every second). */
     public void refresh() {
         List<PriceAlert> alerts = services.getAlertMonitor().getAlertsFor(username);
         int selected = table.getSelectedRow();

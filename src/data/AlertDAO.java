@@ -13,13 +13,19 @@ import java.util.Map;
 import model.PriceAlert;
 import model.Stock;
 
+/**
+ * Saves and loads price alerts, so they survive logging out and
+ * restarting the program.
+ */
 public class AlertDAO {
+
     private final Connection connection;
 
     public AlertDAO(DatabaseManager database) {
         this.connection = database.getConnection();
     }
 
+    /** Save a new alert and give it the id the database chose. */
     public synchronized void insert(PriceAlert alert) throws SQLException {
         String sql = "INSERT INTO alerts (username, symbol, direction, target, created) VALUES (?, ?, ?, ?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -37,6 +43,7 @@ public class AlertDAO {
         }
     }
 
+    /** Record that an alert has gone off. */
     public synchronized void markTriggered(PriceAlert alert) throws SQLException {
         String sql = "UPDATE alerts SET triggered_price = ?, triggered_time = ? WHERE id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -55,6 +62,12 @@ public class AlertDAO {
         }
     }
 
+    /**
+     * Load every user's alerts.
+     *
+     * @param stocksBySymbol the listed stocks, so each alert can point to the
+     *                       real Stock object whose price the engine changes
+     */
     public synchronized List<PriceAlert> loadAll(Map<String, Stock> stocksBySymbol) throws SQLException {
         List<PriceAlert> alerts = new ArrayList<>();
         String sql = "SELECT * FROM alerts ORDER BY id";
@@ -63,7 +76,7 @@ public class AlertDAO {
             while (result.next()) {
                 Stock stock = stocksBySymbol.get(result.getString("symbol"));
                 if (stock == null) {
-                    continue;
+                    continue;                // the stock is no longer listed
                 }
                 PriceAlert alert = PriceAlert.create(result.getString("direction"), result.getString("username"),
                         stock, result.getDouble("target"), LocalDateTime.parse(result.getString("created")));

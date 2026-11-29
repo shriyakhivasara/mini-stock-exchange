@@ -20,20 +20,28 @@ import model.LimitOrder;
 import model.OrderSide;
 import model.Stock;
 
+/**
+ * Checks the database and CSV code using a temporary database file,
+ * so the real data/exchange.db is never touched.
+ *
+ * Run with:  java -cp "out:lib/*" test.DataTest     (use ; instead of : on Windows)
+ */
 public class DataTest {
+
     private static int passed = 0;
     private static int failed = 0;
 
     public static void main(String[] args) throws Exception {
         File databaseFile = File.createTempFile("exchange-test", ".db");
         File csvFile = File.createTempFile("trades-test", ".csv");
-        databaseFile.delete();
+        databaseFile.delete();   // let SQLite create it fresh
 
         DatabaseManager database = new DatabaseManager(databaseFile.getPath());
         UserDAO userDAO = new UserDAO(database);
         StockDAO stockDAO = new StockDAO(database);
         TradeDAO tradeDAO = new TradeDAO(database);
 
+        // --- Stocks ---
         List<Stock> stocks = stockDAO.loadAll();
         check("stocks: fifty default stocks are created on first run", stocks.size() == 50);
         check("stocks: loading again does not create duplicates", stockDAO.loadAll().size() == 50);
@@ -50,6 +58,7 @@ public class DataTest {
         }
         check("stocks: every starting price is above zero", allPositive);
 
+        // --- Users ---
         check("users: a new username does not exist yet", !userDAO.usernameExists("asha"));
         userDAO.register("Asha", "asha", "pass123", 10000.00);
         HumanTrader ravi = userDAO.register("Ravi", "ravi", "pass456", 10000.00);
@@ -61,6 +70,7 @@ public class DataTest {
         check("users: correct password logs in with the saved cash",
                 asha != null && same(asha.getCash(), 10000.00) && asha.getName().equals("Asha"));
 
+        // --- A real trade, saved through the listener ---
         Stock apple = stocks.get(0);
         check("stocks: the first stock is Apple", apple.getSymbol().equals("AAPL"));
         MatchingEngine engine = new MatchingEngine();
@@ -90,6 +100,8 @@ public class DataTest {
                         && same(records.get(0).getPrice(), 101.00));
         check("trades: loadRecent respects its limit", tradeDAO.loadRecent(5).size() == 1);
 
+        // --- One user's own history and profit ---
+        // Asha now sells 4 of her 10 shares back to Ravi at 111, a gain of 10 per share.
         engine.placeOrder(new LimitOrder(ravi, apple, OrderSide.BUY, 4, 111.00));
         engine.placeOrder(new LimitOrder(asha, apple, OrderSide.SELL, 4, 111.00));
 
@@ -112,16 +124,18 @@ public class DataTest {
         check("profit: margin is 40 / 404 = 9.90%", same(appleProfit.getProfitMarginPercent(), 40.0 / 404.0 * 100.0));
         check("profit: 6 shares are still held", appleProfit.getSharesHeld() == 6);
 
+        // Average cost with purchases at two prices, then a sale at a loss.
         StockProfit mixed = new StockProfit("TEST");
         mixed.addPurchase(10, 100.00);
-        mixed.addPurchase(10, 120.00);
-        mixed.addSale(5, 100.00);
+        mixed.addPurchase(10, 120.00);      // average cost is now 110
+        mixed.addSale(5, 100.00);           // 5 shares sold 10 below cost
         check("profit: average buy price of 10 @ 100 and 10 @ 120 is 110", same(mixed.getAverageBuyPrice(), 110.00));
         check("profit: selling 5 at 100 is a loss of 50", same(mixed.getProfit(), -50.00));
         check("profit: the loss margin is -9.09%", same(mixed.getProfitMarginPercent(), -50.0 / 550.0 * 100.0));
 
-        records = tradeDAO.loadAll().subList(0, 1);
+        records = tradeDAO.loadAll().subList(0, 1);   // the CSV checks below use the first trade only
 
+        // --- CSV ---
         int written = new CsvExporter().export(records, csvFile);
         String header;
         String firstRow;
@@ -137,6 +151,7 @@ public class DataTest {
 
         database.close();
 
+        // --- A database file from an older version is rebuilt ---
         File oldFile = File.createTempFile("exchange-old", ".db");
         oldFile.delete();
         try (java.sql.Connection old = java.sql.DriverManager.getConnection("jdbc:sqlite:" + oldFile.getPath());
