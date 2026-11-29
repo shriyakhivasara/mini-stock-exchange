@@ -13,7 +13,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 
-import engine.CandleHistory;
+import engine.VolumeTracker;
 import engine.MarketMovers;
 import model.Stock;
 
@@ -27,16 +27,16 @@ public class MarketMoversPanel extends JPanel {
     private static final int HOW_MANY = 5;
 
     private final List<Stock> stocks;
-    private final CandleHistory candleHistory;
+    private final VolumeTracker volumes;
     private final StockSelectionListener listener;
 
     private final MoverTable gainers;
     private final MoverTable losers;
     private final MoverTable active;
 
-    public MarketMoversPanel(List<Stock> stocks, CandleHistory candleHistory, StockSelectionListener listener) {
+    public MarketMoversPanel(List<Stock> stocks, VolumeTracker volumes, StockSelectionListener listener) {
         this.stocks = stocks;
-        this.candleHistory = candleHistory;
+        this.volumes = volumes;
         this.listener = listener;
 
         gainers = new MoverTable("Top gainers", Theme.BUY_GREEN, "Change");
@@ -58,12 +58,12 @@ public class MarketMoversPanel extends JPanel {
     public void refresh() {
         gainers.show(MarketMovers.topGainers(stocks, HOW_MANY), false);
         losers.show(MarketMovers.topLosers(stocks, HOW_MANY), false);
-        active.show(MarketMovers.mostActive(stocks, candleHistory, HOW_MANY), true);
+        active.show(MarketMovers.mostActive(stocks, volumes, HOW_MANY), true);
     }
 
     /**
      * One titled table. It is an inner class (it uses the outer panel's
-     * listener and candle history) because only this panel needs it.
+     * listener and volume tracker) because only this panel needs it.
      */
     private class MoverTable extends JPanel {
 
@@ -108,7 +108,7 @@ public class MarketMoversPanel extends JPanel {
                 Stock stock = list.get(i);
                 String last;
                 if (showVolume) {
-                    last = String.format("%,d", candleHistory.getVolumeThisRun(stock.getSymbol()));
+                    last = String.format("%,d", volumes.getVolume(stock.getSymbol()));
                 } else {
                     last = String.format("%+.2f%%", stock.getChangePercent());
                 }

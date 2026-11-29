@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import data.AlertDAO;
 import data.DatabaseAlertListener;
@@ -14,7 +13,6 @@ import data.DatabaseManager;
 import data.StockDAO;
 import data.TradeDAO;
 import data.UserDAO;
-import data.WatchlistDAO;
 import engine.AlertListener;
 import engine.AlertMonitor;
 import engine.MatchingEngine;
@@ -30,7 +28,7 @@ import model.PriceBelowAlert;
 import model.Stock;
 
 /**
- * Checks the watchlist and price alerts: the two kinds of alert, the
+ * Checks the price alerts: the two kinds of alert, the
  * alert monitor reacting to real trades, invalid alerts being refused,
  * and everything being saved to and loaded from the database.
  *
@@ -166,7 +164,7 @@ public class AlertTest {
         }
     }
 
-    /** Watchlist and alerts are saved, and come back after reopening the database. */
+    /** Alerts are saved, and come back after reopening the database. */
     private static void database() throws Exception {
         File file = File.createTempFile("alerts-test", ".db");
         file.delete();
@@ -181,25 +179,13 @@ public class AlertTest {
         Stock apple = bySymbol.get("AAPL");
         Stock tesla = bySymbol.get("TSLA");
 
-        // Watchlist
-        WatchlistDAO watchlistDAO = new WatchlistDAO(database);
-        watchlistDAO.add("asha", "AAPL");
-        watchlistDAO.add("asha", "NVDA");
-        watchlistDAO.add("asha", "AAPL");          // a second time does nothing
-        watchlistDAO.add("ravi", "TSLA");
-        Set<String> ashaWatch = watchlistDAO.loadFor("asha");
-        check("watchlist: asha watches two stocks", ashaWatch.size() == 2 && ashaWatch.contains("NVDA"));
-        watchlistDAO.remove("asha", "NVDA");
-        check("watchlist: removing a stock works", watchlistDAO.loadFor("asha").size() == 1);
-        check("watchlist: each user has their own list", watchlistDAO.loadFor("ravi").contains("TSLA"));
-
         // Alerts through ExchangeServices, the same way the GUI makes them
         AlertDAO alertDAO = new AlertDAO(database);
         AlertMonitor monitor = new AlertMonitor();
         monitor.addAlertListener(new DatabaseAlertListener(alertDAO));
         engine.addTradeListener(monitor);
         ExchangeServices services = new ExchangeServices(engine, new PriceHistory(), new UserDAO(database),
-                new TradeDAO(database), watchlistDAO, alertDAO, monitor, new engine.CandleHistory());
+                new TradeDAO(database), alertDAO, monitor, new engine.VolumeTracker());
 
         PriceAlert up = services.createAlert("asha", apple, true, apple.getLastPrice() + 5);
         PriceAlert down = services.createAlert("asha", tesla, false, tesla.getLastPrice() - 5);

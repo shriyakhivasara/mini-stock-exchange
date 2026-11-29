@@ -1,10 +1,9 @@
 package test;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import engine.CandleHistory;
+import engine.VolumeTracker;
 import engine.MarketMovers;
 import engine.MatchingEngine;
 import model.HumanTrader;
@@ -84,8 +83,8 @@ public class MoversTest {
         engine.addStock(apple);
         engine.addStock(tesla);
         engine.addStock(nvidia);
-        CandleHistory history = new CandleHistory();
-        engine.addTradeListener(history);
+        VolumeTracker volumes = new VolumeTracker();
+        engine.addTradeListener(volumes);
 
         HumanTrader seller = new HumanTrader("Seller", "seller", "x", 0);
         seller.addShares("AAPL", 100);
@@ -95,18 +94,15 @@ public class MoversTest {
         trade(engine, seller, buyer, tesla, 30, 200.00);
         trade(engine, seller, buyer, apple, 10, 100.00);     // Apple: 15 shares, Tesla: 30
 
-        // An old trade loaded from the database must not count as "this run".
-        history.addTrade("NVDA", LocalDateTime.now().minusDays(1), 150.00, 500);
+        check("volume: Apple traded 15 shares this run", volumes.getVolume("AAPL") == 15);
+        check("volume: Tesla traded 30 shares this run", volumes.getVolume("TSLA") == 30);
+        check("volume: a stock with no trades has 0", volumes.getVolume("NVDA") == 0);
 
-        check("volume: Apple traded 15 shares this run", history.getVolumeThisRun("AAPL") == 15);
-        check("volume: Tesla traded 30 shares this run", history.getVolumeThisRun("TSLA") == 30);
-        check("volume: trades loaded from the database are not counted", history.getVolumeThisRun("NVDA") == 0);
-
-        List<Stock> active = MarketMovers.mostActive(engine.getStocks(), history, 5);
+        List<Stock> active = MarketMovers.mostActive(engine.getStocks(), volumes, 5);
         check("most active: Tesla then Apple", symbols(active).equals("TSLA AAPL"));
         check("most active: a stock with no trades this run is left out", !active.contains(nvidia));
         check("most active: asking for 1 gives only Tesla",
-                symbols(MarketMovers.mostActive(engine.getStocks(), history, 1)).equals("TSLA"));
+                symbols(MarketMovers.mostActive(engine.getStocks(), volumes, 1)).equals("TSLA"));
     }
 
     private static void trade(MatchingEngine engine, HumanTrader seller, HumanTrader buyer,

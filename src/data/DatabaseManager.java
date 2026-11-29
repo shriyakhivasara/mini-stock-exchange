@@ -23,7 +23,7 @@ public class DatabaseManager {
 
     // Increase this number whenever the tables or the default stocks change.
     // A database file made by an older version is then cleared and rebuilt.
-    private static final int SCHEMA_VERSION = 3;
+    private static final int SCHEMA_VERSION = 4;
 
     private final Connection connection;
 
@@ -62,7 +62,7 @@ public class DatabaseManager {
                 statement.executeUpdate("DROP TABLE IF EXISTS holdings");
                 statement.executeUpdate("DROP TABLE IF EXISTS stocks");
                 statement.executeUpdate("DROP TABLE IF EXISTS trades");
-                statement.executeUpdate("DROP TABLE IF EXISTS watchlist");
+                statement.executeUpdate("DROP TABLE IF EXISTS watchlist");   // from older versions
                 statement.executeUpdate("DROP TABLE IF EXISTS alerts");
                 statement.executeUpdate("PRAGMA user_version = " + SCHEMA_VERSION);
             }
@@ -104,12 +104,6 @@ public class DatabaseManager {
                     + " quantity INTEGER NOT NULL,"
                     + " price    REAL NOT NULL)");
 
-            // The stocks each user has starred.
-            statement.executeUpdate(
-                    "CREATE TABLE IF NOT EXISTS watchlist ("
-                    + " username TEXT NOT NULL,"
-                    + " symbol   TEXT NOT NULL,"
-                    + " PRIMARY KEY (username, symbol))");
 
             // Price alerts. triggered_price stays NULL until the alert goes off.
             statement.executeUpdate(

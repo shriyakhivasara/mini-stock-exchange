@@ -73,11 +73,11 @@ public class MarketMovers {
     }
 
     /** The stocks with the most shares traded this run, at most "count" of them. */
-    public static List<Stock> mostActive(List<Stock> stocks, CandleHistory history, int count) {
+    public static List<Stock> mostActive(List<Stock> stocks, VolumeTracker volumes, int count) {
         final Map<Stock, Integer> volume = new HashMap<>();
         List<Stock> traded = new ArrayList<>();
         for (Stock stock : stocks) {
-            int shares = history.getVolumeThisRun(stock.getSymbol());
+            int shares = volumes.getVolume(stock.getSymbol());
             if (shares > 0) {
                 volume.put(stock, shares);
                 traded.add(stock);

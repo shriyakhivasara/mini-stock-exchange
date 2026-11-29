@@ -17,10 +17,9 @@ import data.DatabaseTradeListener;
 import data.StockDAO;
 import data.TradeDAO;
 import data.UserDAO;
-import data.WatchlistDAO;
 import data.TradeRecord;
 import engine.AlertMonitor;
-import engine.CandleHistory;
+import engine.VolumeTracker;
 import engine.MatchingEngine;
 import model.PriceAlert;
 import engine.PriceHistory;
@@ -35,9 +34,9 @@ import model.Stock;
 public class Main {
 
     // Each bot waits between 0.25 and 0.5 seconds between actions.
-    // With 50 stocks, four bots keep every stock trading every few seconds.
+    // With 30 stocks, three bots keep every stock trading every few seconds.
     private static final int BOT_DELAY_MILLIS = 250;
-    private static final int NUMBER_OF_BOTS = 4;
+    private static final int NUMBER_OF_BOTS = 3;
 
     public static void main(String[] args) {
         // All Swing work must happen on the GUI thread.
@@ -57,19 +56,17 @@ public class Main {
         UserDAO userDAO;
         StockDAO stockDAO;
         TradeDAO tradeDAO;
-        WatchlistDAO watchlistDAO;
         AlertDAO alertDAO;
         MatchingEngine engine = new MatchingEngine();
         PriceHistory priceHistory = new PriceHistory();
         AlertMonitor alertMonitor = new AlertMonitor();
-        CandleHistory candleHistory = new CandleHistory();
+        VolumeTracker volumeTracker = new VolumeTracker();
 
         try {
             database = new DatabaseManager();
             userDAO = new UserDAO(database);
             stockDAO = new StockDAO(database);
             tradeDAO = new TradeDAO(database);
-            watchlistDAO = new WatchlistDAO(database);
             alertDAO = new AlertDAO(database);
 
             // 2. Engine, with the stocks loaded from the database
@@ -85,13 +82,6 @@ public class Main {
                 alertMonitor.restore(alert);
             }
 
-            // Earlier trades from the database, so the candlestick chart
-            // also shows what happened before this run.
-            DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-            for (TradeRecord record : tradeDAO.loadAll()) {
-                candleHistory.addTrade(record.getSymbol(), LocalDateTime.parse(record.getTime(), timeFormat),
-                        record.getPrice(), record.getQuantity());
-            }
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(null,
                     "Could not open the database:\n" + e.getMessage(),
@@ -103,11 +93,11 @@ public class Main {
         engine.addTradeListener(new DatabaseTradeListener(userDAO, stockDAO, tradeDAO));
         engine.addTradeListener(priceHistory);
         engine.addTradeListener(alertMonitor);
-        engine.addTradeListener(candleHistory);
+        engine.addTradeListener(volumeTracker);
         alertMonitor.addAlertListener(new DatabaseAlertListener(alertDAO));
 
-        // 4. Four bot traders, each running on its own thread
-        final String[] botNames = {"Bot Alpha", "Bot Beta", "Bot Gamma", "Bot Delta"};
+        // 4. Three bot traders, each running on its own thread
+        final String[] botNames = {"Bot Alpha", "Bot Beta", "Bot Gamma"};
         final BotTrader[] bots = new BotTrader[NUMBER_OF_BOTS];
         for (int i = 0; i < NUMBER_OF_BOTS; i++) {
             bots[i] = new BotTrader(botNames[i], engine, BOT_DELAY_MILLIS);
@@ -127,7 +117,7 @@ public class Main {
 
         // 6. Show the login window
         ExchangeServices services = new ExchangeServices(engine, priceHistory, userDAO, tradeDAO,
-                watchlistDAO, alertDAO, alertMonitor, candleHistory);
+                alertDAO, alertMonitor, volumeTracker);
         new LoginFrame(services).setVisible(true);
     }
 

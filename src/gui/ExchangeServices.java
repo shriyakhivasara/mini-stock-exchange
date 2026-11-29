@@ -4,14 +4,12 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 
 import data.AlertDAO;
 import data.TradeDAO;
 import data.UserDAO;
-import data.WatchlistDAO;
 import engine.AlertMonitor;
-import engine.CandleHistory;
+import engine.VolumeTracker;
 import engine.MatchingEngine;
 import engine.PriceHistory;
 import exceptions.InvalidAlertException;
@@ -31,42 +29,23 @@ public class ExchangeServices {
     private final PriceHistory priceHistory;
     private final UserDAO userDAO;
     private final TradeDAO tradeDAO;
-    private final WatchlistDAO watchlistDAO;
     private final AlertDAO alertDAO;
     private final AlertMonitor alertMonitor;
-    private final CandleHistory candleHistory;
+    private final VolumeTracker volumeTracker;
 
     // Traders who have logged in since the program started.
     private final Map<String, HumanTrader> activeTraders = new HashMap<>();
 
     public ExchangeServices(MatchingEngine engine, PriceHistory priceHistory, UserDAO userDAO,
-                            TradeDAO tradeDAO, WatchlistDAO watchlistDAO, AlertDAO alertDAO,
-                            AlertMonitor alertMonitor, CandleHistory candleHistory) {
+                            TradeDAO tradeDAO, AlertDAO alertDAO,
+                            AlertMonitor alertMonitor, VolumeTracker volumeTracker) {
         this.engine = engine;
         this.priceHistory = priceHistory;
         this.userDAO = userDAO;
         this.tradeDAO = tradeDAO;
-        this.watchlistDAO = watchlistDAO;
         this.alertDAO = alertDAO;
         this.alertMonitor = alertMonitor;
-        this.candleHistory = candleHistory;
-    }
-
-    // ---------------------------------------------------------------
-    // Watchlist
-    // ---------------------------------------------------------------
-
-    public Set<String> loadWatchlist(String username) throws SQLException {
-        return watchlistDAO.loadFor(username);
-    }
-
-    /** Star or un-star a stock for a user, and save the change. */
-    public void setWatched(String username, String symbol, boolean watched) throws SQLException {
-        if (watched) {
-            watchlistDAO.add(username, symbol);
-        } else {
-            watchlistDAO.remove(username, symbol);
-        }
+        this.volumeTracker = volumeTracker;
     }
 
     // ---------------------------------------------------------------
@@ -103,8 +82,8 @@ public class ExchangeServices {
         return alertMonitor;
     }
 
-    public CandleHistory getCandleHistory() {
-        return candleHistory;
+    public VolumeTracker getVolumeTracker() {
+        return volumeTracker;
     }
 
     /**

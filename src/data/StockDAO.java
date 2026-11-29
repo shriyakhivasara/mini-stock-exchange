@@ -22,7 +22,7 @@ public class StockDAO {
     }
 
     /**
-     * The 50 listed companies: the world's largest companies by market value.
+     * The 30 listed companies: some of the world's largest companies by market value.
      * Each row is {symbol, company name, starting price}.
      *
      * The company names are real, but everything else is simulated: the
@@ -62,26 +62,6 @@ public class StockDAO {
             {"PLTR", "Palantir", "180.00"},
             {"AMD", "AMD", "230.00"},
             {"ASML", "ASML", "1000.00"},
-            {"SAP", "SAP", "250.00"},
-            {"BABA", "Alibaba", "160.00"},
-            {"TCEHY", "Tencent", "80.00"},
-            {"SSNLF", "Samsung Electronics", "70.00"},
-            {"NVO", "Novo Nordisk", "50.00"},
-            {"NSRGY", "Nestle", "100.00"},
-            {"LVMUY", "LVMH", "140.00"},
-            {"RHHBY", "Roche", "40.00"},
-            {"TM", "Toyota", "200.00"},
-            {"CSCO", "Cisco", "75.00"},
-            {"CRM", "Salesforce", "250.00"},
-            {"CVX", "Chevron", "155.00"},
-            {"IBM", "IBM", "290.00"},
-            {"MCD", "McDonald's", "300.00"},
-            {"PEP", "PepsiCo", "150.00"},
-            {"AZN", "AstraZeneca", "85.00"},
-            {"SHEL", "Shell", "75.00"},
-            {"HSBC", "HSBC", "70.00"},
-            {"RELIANCE", "Reliance Industries", "17.00"},
-            {"UNH", "UnitedHealth", "330.00"},
     };
 
     /**

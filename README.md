@@ -3,8 +3,8 @@
 A paper-trading stock exchange simulator written in Java for the Object Oriented
 Programming course project (BITS Pilani, Dubai Campus).
 
-Users log in, place buy and sell orders on 50 of the world's largest companies,
-and trade against four bot traders. A matching engine pairs buyers with sellers, and each
+Users log in, place buy and sell orders on 30 of the world's largest companies,
+and trade against three bot traders. A matching engine pairs buyers with sellers, and each
 stock's price is simply the price of its latest trade.
 
 The company names are real, but everything else is simulated. Starting prices are
@@ -13,18 +13,13 @@ through trades made inside this program. No real market data is used.
 
 ## Features
 
-- 50 listed companies, the world's largest by market value: Apple, Microsoft,
-  Nvidia, Alphabet, Amazon, Meta, Broadcom, TSMC, Tesla, Berkshire Hathaway,
-  Saudi Aramco, JPMorgan Chase, Visa, Samsung, Tencent, Toyota, Reliance and more
+- 30 listed companies, among the world's largest by market value: Apple, Microsoft,
+  Alphabet, Amazon, Tesla, Nvidia, Meta, Netflix, JPMorgan Chase, Disney, Broadcom,
+  TSMC, Berkshire Hathaway, Saudi Aramco, Eli Lilly, Walmart, Visa, Mastercard,
+  Coca-Cola, Palantir, AMD, ASML and more
 - Limit and market orders, matched by price-time priority
-- Four bot traders on their own threads that keep prices moving
-- **Watchlist**: click the star next to any stock to watch it, then tick
-  "Watchlist only" to see just those. Saved per user.
+- Three bot traders on their own threads that keep prices moving
 - **Search** the market list by symbol or company name
-- **Candlestick chart**: a second chart tab. Trades are grouped into 10-second,
-  30-second, 1-minute or 1-hour candles showing open, high, low and close (green if the
-  price rose, red if it fell), with volume bars underneath. Hover over a candle
-  for its exact figures. Earlier trades are rebuilt from the database on start-up.
 - **Market movers** tab: top 5 gainers, top 5 losers and the 5 most active stocks,
   updated every second. Click one to open it.
 - **Price alerts**: "tell me when Nvidia rises above 220" or "falls below 200".
@@ -81,10 +76,9 @@ docs/            class guide, and space for the report, diagrams and screenshots
 | Test | What it checks | Checks |
 |---|---|---|
 | `test.EngineTest` | matching rules and every exception | 40 |
-| `test.DataTest` | database save and load, the 50 stocks, CSV export, profit calculation | 33 |
+| `test.DataTest` | database save and load, the 30 stocks, CSV export, profit calculation | 33 |
 | `test.BotTest` | two bots on threads: cash and shares are conserved | 9 |
-| `test.AlertTest` | both alert types, alerts set off by real trades, invalid alerts refused, watchlist and alerts saved and reloaded | 35 |
-| `test.CandleTest` | open/high/low/close/volume of a candle, grouping trades into periods (10 s to 1 hour), candles from live and saved trades | 28 |
+| `test.AlertTest` | both alert types, alerts set off by real trades, invalid alerts refused, alerts saved and reloaded | 32 |
 | `test.MoversTest` | top gainers, top losers and most active, each sorted and cut correctly | 14 |
 
 `test.ConsoleDemo` prints a step-by-step walkthrough of the matching engine
@@ -102,9 +96,9 @@ without the GUI: `java -cp out test.ConsoleDemo`.
 | 6 | Bot trader and live refresh | Done |
 | 7 | Integration, run scripts and documentation | Done |
 | 8 | Ten real companies, and the "My trades and profit" tab | Done |
-| 9 | 50 companies, watchlist with search, and price alerts | Done |
-| 10 | Candlestick chart with volume bars | Done |
-| 11 | Market movers tab, and 1-hour candles | Done |
+| 9 | More companies, search, and price alerts | Done |
+| 10 | Market movers tab | Done |
+| 11 | Simplified: 30 companies, no watchlist, no candlestick chart | Done |
 
 ## Team
 
