@@ -32,22 +32,12 @@ import javax.swing.table.DefaultTableCellRenderer;
 import engine.MatchingEngine;
 import model.Stock;
 
-/**
- * The list of stocks with their current price and change.
- *
- * - Clicking a row tells the StockSelectionListener which stock was chosen.
- * - Clicking the star in the first column adds the stock to the user's
- *   watchlist, or removes it. The watchlist is saved in the database.
- * - The search box and the "Watchlist only" box narrow the list down,
- *   which helps with 50 companies.
- */
 public class MarketPanel extends JPanel {
-
-    private static final String STAR_ON = "★";    // filled star
-    private static final String STAR_OFF = "☆";   // empty star
+    private static final String STAR_ON = "★";
+    private static final String STAR_OFF = "☆";
 
     private final List<Stock> allStocks;
-    private final List<Stock> shownStocks = new ArrayList<>();   // the rows currently in the table
+    private final List<Stock> shownStocks = new ArrayList<>();
     private final Set<String> watchlist;
     private final ExchangeServices services;
     private final String username;
@@ -61,8 +51,6 @@ public class MarketPanel extends JPanel {
     private final JButton watchButton = new JButton("Add to watchlist");
     private final JLabel countLabel = new JLabel();
 
-    // true while the table rows are being rebuilt, so the selection
-    // listener does not react to the rows disappearing and reappearing
     private boolean rebuilding = false;
 
     public MarketPanel(MatchingEngine engine, ExchangeServices services, String username,
@@ -81,7 +69,7 @@ public class MarketPanel extends JPanel {
 
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(24);
-        // The star column is fixed at 30 pixels and centred; the others share the rest.
+
         table.getColumnModel().getColumn(0).setMinWidth(30);
         table.getColumnModel().getColumn(0).setMaxWidth(30);
         DefaultTableCellRenderer centred = new DefaultTableCellRenderer();
@@ -99,7 +87,7 @@ public class MarketPanel extends JPanel {
             @Override
             public void valueChanged(ListSelectionEvent event) {
                 int row = table.getSelectedRow();
-                // getValueIsAdjusting is true while the mouse is still moving.
+
                 if (!rebuilding && !event.getValueIsAdjusting() && row >= 0) {
                     listener.stockSelected(shownStocks.get(row));
                     updateWatchButton();
@@ -107,7 +95,6 @@ public class MarketPanel extends JPanel {
             }
         });
 
-        // A click on the star column toggles the watchlist for that row.
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent event) {
@@ -186,7 +173,6 @@ public class MarketPanel extends JPanel {
         return bottom;
     }
 
-    /** Star or un-star a stock, save it, and redraw the list. */
     private void toggleWatch(Stock stock) {
         boolean nowWatched = !watchlist.contains(stock.getSymbol());
         try {
@@ -204,7 +190,6 @@ public class MarketPanel extends JPanel {
         rebuildRows();
     }
 
-    /** True if the stock passes the search box and the watchlist box. */
     private boolean isShown(Stock stock) {
         if (watchlistOnly.isSelected() && !watchlist.contains(stock.getSymbol())) {
             return false;
@@ -217,10 +202,6 @@ public class MarketPanel extends JPanel {
                 || stock.getName().toUpperCase().contains(search);
     }
 
-    /**
-     * Rebuild the table rows from the filters, keeping the same stock
-     * selected if it is still in the list.
-     */
     private void rebuildRows() {
         Stock selected = getSelectedStock();
         rebuilding = true;
@@ -268,15 +249,10 @@ public class MarketPanel extends JPanel {
         return null;
     }
 
-    /**
-     * Select a stock from somewhere else (the Market movers tab). If the
-     * search box or "Watchlist only" is hiding it, they are cleared first.
-     * Selecting the row tells the listener, just like a click would.
-     */
     public void select(Stock stock) {
         if (!shownStocks.contains(stock)) {
             watchlistOnly.setSelected(false);
-            searchField.setText("");          // this rebuilds the rows
+            searchField.setText("");
             rebuildRows();
         }
         int row = shownStocks.indexOf(stock);
@@ -286,14 +262,12 @@ public class MarketPanel extends JPanel {
         }
     }
 
-    /** Select the first stock (called once when the window opens). */
     public void selectFirst() {
         if (!shownStocks.isEmpty()) {
             table.setRowSelectionInterval(0, 0);
         }
     }
 
-    /** Update the price and change columns in place, keeping the selection. */
     public void refresh() {
         for (int row = 0; row < shownStocks.size(); row++) {
             Stock stock = shownStocks.get(row);
@@ -303,7 +277,6 @@ public class MarketPanel extends JPanel {
         }
     }
 
-    /** True if the user is watching this stock (used by tests and other panels). */
     public boolean isWatched(String symbol) {
         return watchlist.contains(symbol);
     }

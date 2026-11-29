@@ -8,15 +8,7 @@ import java.util.Map;
 
 import model.HumanTrader;
 
-/**
- * Saves and loads user accounts. (DAO = Data Access Object: a class
- * whose only job is to move one kind of object in and out of the database.)
- *
- * Every query uses a PreparedStatement with "?" placeholders. The values
- * are filled in separately, so text typed by a user can never be run as SQL.
- */
 public class UserDAO {
-
     private final Connection connection;
 
     public UserDAO(DatabaseManager database) {
@@ -33,7 +25,6 @@ public class UserDAO {
         }
     }
 
-    /** Create a new account and return it as a trader ready to use. */
     public HumanTrader register(String name, String username, String password, double startingCash)
             throws SQLException {
         String sql = "INSERT INTO users (username, name, password, cash) VALUES (?, ?, ?, ?)";
@@ -47,12 +38,6 @@ public class UserDAO {
         return new HumanTrader(name, username, password, startingCash);
     }
 
-    /**
-     * Check a username and password.
-     *
-     * @return the trader with their cash and holdings loaded,
-     *         or null if the username or password is wrong
-     */
     public HumanTrader login(String username, String password) throws SQLException {
         HumanTrader trader = null;
 
@@ -82,7 +67,6 @@ public class UserDAO {
         return trader;
     }
 
-    /** Write the trader's current cash and holdings back to the database. */
     public void save(HumanTrader trader) throws SQLException {
         String cashSql = "UPDATE users SET cash = ? WHERE username = ?";
         try (PreparedStatement statement = connection.prepareStatement(cashSql)) {
@@ -91,7 +75,6 @@ public class UserDAO {
             statement.executeUpdate();
         }
 
-        // Simplest way to keep holdings correct: delete the old rows, insert the new ones.
         String deleteSql = "DELETE FROM holdings WHERE username = ?";
         try (PreparedStatement statement = connection.prepareStatement(deleteSql)) {
             statement.setString(1, trader.getUsername());

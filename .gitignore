@@ -1,19 +1,9 @@
-# Compiled output
 out/
 *.class
-
-# IntelliJ IDEA
 .idea/
 *.iml
-
-# Local database and exports
 data/*.db
 data/*.db-journal
 data/*.csv
-
-# OS files
 .DS_Store
 Thumbs.db
-
-# Temporary file made by the Windows scripts
-sources.txt

@@ -9,20 +9,7 @@ import model.LimitOrder;
 import model.OrderSide;
 import model.Stock;
 
-/**
- * The waiting orders for ONE stock.
- *
- * It keeps two priority queues:
- *   - buy orders, best first  = HIGHEST price first
- *   - sell orders, best first = LOWEST price first
- * When two orders have the same price, the one placed earlier wins.
- * This rule is called "price-time priority".
- *
- * Only limit orders wait here. Market orders never wait.
- */
 public class OrderBook {
-
-    /** Sorts buy orders: highest price first, then earliest first. */
     private static class BuyComparator implements Comparator<LimitOrder> {
         @Override
         public int compare(LimitOrder a, LimitOrder b) {
@@ -33,7 +20,6 @@ public class OrderBook {
         }
     }
 
-    /** Sorts sell orders: lowest price first, then earliest first. */
     private static class SellComparator implements Comparator<LimitOrder> {
         @Override
         public int compare(LimitOrder a, LimitOrder b) {
@@ -56,7 +42,6 @@ public class OrderBook {
         return stock;
     }
 
-    /** Put a limit order into the correct queue to wait. */
     public void add(LimitOrder order) {
         if (order.getSide() == OrderSide.BUY) {
             buyOrders.add(order);
@@ -65,7 +50,6 @@ public class OrderBook {
         }
     }
 
-    /** The best waiting order on one side, or null if that side is empty. */
     public LimitOrder getBest(OrderSide side) {
         if (side == OrderSide.BUY) {
             return buyOrders.peek();
@@ -74,7 +58,6 @@ public class OrderBook {
         }
     }
 
-    /** Remove the best waiting order on one side (used once it is filled). */
     public void removeBest(OrderSide side) {
         if (side == OrderSide.BUY) {
             buyOrders.poll();
@@ -83,11 +66,6 @@ public class OrderBook {
         }
     }
 
-    /**
-     * All waiting orders on one side, sorted best first.
-     * Returns a new list, so the caller cannot disturb the real queue.
-     * Used by the GUI table and by the engine's validation.
-     */
     public List<LimitOrder> getOrders(OrderSide side) {
         List<LimitOrder> list;
         if (side == OrderSide.BUY) {

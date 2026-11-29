@@ -19,11 +19,7 @@ import javax.swing.SwingConstants;
 
 import model.HumanTrader;
 
-/**
- * The first window: log in to an existing account or create a new one.
- */
 public class LoginFrame extends JFrame {
-
     private final ExchangeServices services;
 
     private final JTextField usernameField = new JTextField(16);
@@ -42,7 +38,7 @@ public class LoginFrame extends JFrame {
 
         pack();
         setResizable(false);
-        setLocationRelativeTo(null);   // centre on the screen
+        setLocationRelativeTo(null);
     }
 
     private JPanel buildTitle() {
@@ -86,7 +82,6 @@ public class LoginFrame extends JFrame {
             }
         });
 
-        // Pressing Enter anywhere in the window clicks "Log in".
         getRootPane().setDefaultButton(loginButton);
 
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
@@ -139,7 +134,7 @@ public class LoginFrame extends JFrame {
             String name = JOptionPane.showInputDialog(this, "Your name:", "Create account",
                     JOptionPane.QUESTION_MESSAGE);
             if (name == null) {
-                return;                    // the user pressed Cancel
+                return;
             }
             name = name.trim();
             if (name.isEmpty()) {
@@ -161,7 +156,7 @@ public class LoginFrame extends JFrame {
     private void openMainWindow(HumanTrader trader) {
         MainFrame mainFrame = new MainFrame(services, trader);
         mainFrame.setVisible(true);
-        dispose();                         // close the login window
+        dispose();
     }
 
     private void showError(String message) {

@@ -19,12 +19,7 @@ import model.HumanTrader;
 import model.PriceAlert;
 import model.Stock;
 
-/**
- * The shared objects every screen needs, bundled together so they can
- * be passed around as one parameter instead of eight.
- */
 public class ExchangeServices {
-
     public static final double STARTING_CASH = 100000.00;
 
     private final MatchingEngine engine;
@@ -36,7 +31,6 @@ public class ExchangeServices {
     private final AlertMonitor alertMonitor;
     private final CandleHistory candleHistory;
 
-    // Traders who have logged in since the program started.
     private final Map<String, HumanTrader> activeTraders = new HashMap<>();
 
     public ExchangeServices(MatchingEngine engine, PriceHistory priceHistory, UserDAO userDAO,
@@ -52,15 +46,10 @@ public class ExchangeServices {
         this.candleHistory = candleHistory;
     }
 
-    // ---------------------------------------------------------------
-    // Watchlist
-    // ---------------------------------------------------------------
-
     public Set<String> loadWatchlist(String username) throws SQLException {
         return watchlistDAO.loadFor(username);
     }
 
-    /** Star or un-star a stock for a user, and save the change. */
     public void setWatched(String username, String symbol, boolean watched) throws SQLException {
         if (watched) {
             watchlistDAO.add(username, symbol);
@@ -69,16 +58,6 @@ public class ExchangeServices {
         }
     }
 
-    // ---------------------------------------------------------------
-    // Price alerts
-    // ---------------------------------------------------------------
-
-    /**
-     * Create, check and save a new price alert.
-     *
-     * @param above true for "rises above", false for "falls below"
-     * @throws InvalidAlertException if the alert makes no sense (nothing is saved)
-     */
     public PriceAlert createAlert(String username, Stock stock, boolean above, double target)
             throws InvalidAlertException, SQLException {
         String direction;
@@ -88,9 +67,9 @@ public class ExchangeServices {
             direction = "BELOW";
         }
         PriceAlert alert = PriceAlert.create(direction, username, stock, target, LocalDateTime.now());
-        alertMonitor.validate(alert);     // throws before anything is saved
+        alertMonitor.validate(alert);
         alertDAO.insert(alert);
-        alertMonitor.restore(alert);      // start watching it
+        alertMonitor.restore(alert);
         return alert;
     }
 
@@ -107,15 +86,6 @@ public class ExchangeServices {
         return candleHistory;
     }
 
-    /**
-     * Check a username and password.
-     *
-     * If the same user logs out and back in, they get the SAME trader
-     * object as before. Their waiting orders in the book still point to
-     * that object, so creating a second copy would split their account.
-     *
-     * @return the trader, or null if the username or password is wrong
-     */
     public HumanTrader login(String username, String password) throws SQLException {
         HumanTrader loaded = userDAO.login(username, password);
         if (loaded == null) {
@@ -128,7 +98,6 @@ public class ExchangeServices {
         return loaded;
     }
 
-    /** Create a new account with the standard starting cash. */
     public HumanTrader register(String name, String username, String password) throws SQLException {
         HumanTrader trader = userDAO.register(name, username, password, STARTING_CASH);
         activeTraders.put(username, trader);

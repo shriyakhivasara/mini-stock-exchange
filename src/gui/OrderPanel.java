@@ -27,14 +27,7 @@ import model.Stock;
 import model.Trade;
 import model.Trader;
 
-/**
- * The form for placing an order on the selected stock.
- *
- * This is where the custom exceptions reach the user: whatever the
- * engine rejects is caught here and shown in an error dialog.
- */
 public class OrderPanel extends JPanel {
-
     private static final String LIMIT = "Limit";
     private static final String MARKET = "Market";
 
@@ -64,7 +57,6 @@ public class OrderPanel extends JPanel {
     }
 
     private JPanel buildForm() {
-        // Only one of the two radio buttons can be selected at a time.
         ButtonGroup sideGroup = new ButtonGroup();
         sideGroup.add(buyButton);
         sideGroup.add(sellButton);
@@ -77,7 +69,6 @@ public class OrderPanel extends JPanel {
 
         stockLabel.setFont(Theme.HEADING_FONT);
 
-        // A market order has no price, so grey out the price box for it.
         typeBox.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent event) {
@@ -97,7 +88,6 @@ public class OrderPanel extends JPanel {
         form.add(new JLabel("Limit price"));
         form.add(priceField);
 
-        // Wrapping the grid in a BorderLayout stops the rows stretching tall.
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.add(form, BorderLayout.NORTH);
         return wrapper;
@@ -125,7 +115,6 @@ public class OrderPanel extends JPanel {
         return panel;
     }
 
-    /** Called by MainFrame when the user clicks a different stock. */
     public void setStock(Stock stock) {
         this.stock = stock;
         stockLabel.setText(stock.getSymbol());
@@ -145,13 +134,12 @@ public class OrderPanel extends JPanel {
         }
 
         try {
-            // Integer.parseInt throws NumberFormatException for text like "abc".
             int quantity = Integer.parseInt(quantityField.getText().trim());
 
             Order order;
             if (LIMIT.equals(typeBox.getSelectedItem())) {
                 double price = Double.parseDouble(priceField.getText().trim());
-                price = Math.round(price * 100.0) / 100.0;   // keep prices to 2 decimal places
+                price = Math.round(price * 100.0) / 100.0;
                 order = new LimitOrder(trader, stock, side, quantity, price);
             } else {
                 order = new MarketOrder(trader, stock, side, quantity);
@@ -160,16 +148,13 @@ public class OrderPanel extends JPanel {
             List<Trade> trades = engine.placeOrder(order);
             resultArea.setText(describeResult(order, trades));
             mainFrame.refreshAll();
-
         } catch (NumberFormatException e) {
             showError("Shares must be a whole number and the price must be a number.");
         } catch (ExchangeException e) {
-            // Catches all three of our custom exceptions through their parent class.
             showError(e.getMessage());
         }
     }
 
-    /** A one-paragraph summary of what happened to the order. */
     private String describeResult(Order order, List<Trade> trades) {
         String verb;
         if (order.getSide() == OrderSide.BUY) {

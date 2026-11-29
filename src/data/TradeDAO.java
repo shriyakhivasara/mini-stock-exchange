@@ -11,11 +11,7 @@ import model.HumanTrader;
 import model.Trade;
 import model.Trader;
 
-/**
- * Saves completed trades and reads the trade history back.
- */
 public class TradeDAO {
-
     private static final String COLUMNS =
             "id, time, symbol, buyer, seller, buyer_username, seller_username, quantity, price";
 
@@ -42,7 +38,6 @@ public class TradeDAO {
         }
     }
 
-    /** Only human traders have a username; bots are stored with an empty one. */
     private String usernameOf(Trader trader) {
         if (trader instanceof HumanTrader) {
             return ((HumanTrader) trader).getUsername();
@@ -50,7 +45,6 @@ public class TradeDAO {
         return "";
     }
 
-    /** The newest trades on the whole exchange, newest first. */
     public List<TradeRecord> loadRecent(int limit) throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM trades ORDER BY id DESC LIMIT ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -59,7 +53,6 @@ public class TradeDAO {
         }
     }
 
-    /** Every trade ever made, oldest first. Used by the CSV export. */
     public List<TradeRecord> loadAll() throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM trades ORDER BY id";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -67,7 +60,6 @@ public class TradeDAO {
         }
     }
 
-    /** Every trade where this user was the buyer or the seller, oldest first. */
     public List<TradeRecord> loadForUser(String username) throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM trades"
                 + " WHERE buyer_username = ? OR seller_username = ? ORDER BY id";

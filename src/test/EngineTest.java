@@ -17,17 +17,7 @@ import model.Stock;
 import model.Trade;
 import model.Trader;
 
-/**
- * Checks that the matching engine follows its rules.
- *
- * Each test builds a fresh exchange, places a few orders, and compares
- * what happened with what should have happened. No testing library is
- * used: check() simply prints PASS or FAIL.
- *
- * Run with:  java -cp out test.EngineTest
- */
 public class EngineTest {
-
     private static int passed = 0;
     private static int failed = 0;
 
@@ -53,10 +43,6 @@ public class EngineTest {
         }
     }
 
-    // ---------------------------------------------------------------
-    // Helpers
-    // ---------------------------------------------------------------
-
     private static void check(String description, boolean condition) {
         if (condition) {
             passed++;
@@ -81,7 +67,6 @@ public class EngineTest {
         return new Stock("TECH", "TechNova Ltd", 100.00);
     }
 
-    /** A trader with the given cash and number of TECH shares. */
     private static Trader newTrader(String name, double cash, int shares) {
         Trader trader = new HumanTrader(name, name.toLowerCase(), "pw", cash);
         if (shares > 0) {
@@ -89,10 +74,6 @@ public class EngineTest {
         }
         return trader;
     }
-
-    // ---------------------------------------------------------------
-    // Matching rules
-    // ---------------------------------------------------------------
 
     private static void testFullMatch() throws ExchangeException {
         Stock stock = newStock();
@@ -232,7 +213,6 @@ public class EngineTest {
         Trader buyer = newTrader("Buyer", 10000, 0);
         Trader seller = newTrader("Seller", 0, 50);
 
-        // A tiny listener that just counts how many times it was called.
         final int[] count = {0};
         engine.addTradeListener(new TradeListener() {
             @Override
@@ -248,10 +228,6 @@ public class EngineTest {
         check("listener: called once for each of the 2 trades", count[0] == 2);
         check("listener: engine remembers both trades", engine.getTrades().size() == 2);
     }
-
-    // ---------------------------------------------------------------
-    // Exceptions
-    // ---------------------------------------------------------------
 
     private static void testInvalidOrdersAreRejected() {
         Stock stock = newStock();
@@ -325,7 +301,6 @@ public class EngineTest {
         MatchingEngine engine = newEngine(stock);
         Trader trader = newTrader("Trader", 1000, 10);
 
-        // First buy order promises 600 of the 1000 cash.
         engine.placeOrder(new LimitOrder(trader, stock, OrderSide.BUY, 6, 100.00));
         check("reserve: 400 cash is free after a waiting 600 buy order", same(engine.getFreeCash(trader), 400.00));
 
@@ -337,7 +312,6 @@ public class EngineTest {
         }
         check("reserve: a second buy order needing 500 is rejected", cashRejected);
 
-        // First sell order offers 7 of the 10 shares.
         engine.placeOrder(new LimitOrder(trader, stock, OrderSide.SELL, 7, 120.00));
         check("reserve: 3 shares are free after offering 7", engine.getFreeShares(trader, "TECH") == 3);
 

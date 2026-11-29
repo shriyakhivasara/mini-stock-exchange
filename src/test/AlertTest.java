@@ -29,15 +29,7 @@ import model.PriceAlert;
 import model.PriceBelowAlert;
 import model.Stock;
 
-/**
- * Checks the watchlist and price alerts: the two kinds of alert, the
- * alert monitor reacting to real trades, invalid alerts being refused,
- * and everything being saved to and loaded from the database.
- *
- * Run with:  java -cp "out:lib/*" test.AlertTest     (use ; instead of : on Windows)
- */
 public class AlertTest {
-
     private static int passed = 0;
     private static int failed = 0;
 
@@ -54,7 +46,6 @@ public class AlertTest {
         }
     }
 
-    /** The two subclasses decide "has it happened?" differently (polymorphism). */
     private static void alertTypes() {
         Stock apple = new Stock("AAPL", "Apple", 100.00);
         PriceAlert above = new PriceAboveAlert("asha", apple, 110.00, LocalDateTime.now());
@@ -72,7 +63,6 @@ public class AlertTest {
                 PriceAlert.create("BELOW", "asha", apple, 1, LocalDateTime.now()) instanceof PriceBelowAlert);
     }
 
-    /** Real orders through the engine set off the right alerts, once each. */
     private static void monitorWithTrades() throws Exception {
         MatchingEngine engine = new MatchingEngine();
         Stock apple = new Stock("AAPL", "Apple", 100.00);
@@ -102,12 +92,10 @@ public class AlertTest {
         seller.addShares("AAPL", 100);
         HumanTrader buyer = new HumanTrader("Buyer", "buyer", "x", 100000);
 
-        // A trade at 103: nothing should fire.
         engine.placeOrder(new LimitOrder(seller, apple, OrderSide.SELL, 5, 103.00));
         engine.placeOrder(new LimitOrder(buyer, apple, OrderSide.BUY, 5, 103.00));
         check("monitor: a trade at 103 sets off nothing", heard.isEmpty());
 
-        // A trade at 106: only "Apple rises above 105" fires.
         engine.placeOrder(new LimitOrder(seller, apple, OrderSide.SELL, 5, 106.00));
         engine.placeOrder(new LimitOrder(buyer, apple, OrderSide.BUY, 5, 106.00));
         check("monitor: a trade at 106 sets off the 'above 105' alert", heard.size() == 1 && heard.get(0) == appleUp);
@@ -116,12 +104,10 @@ public class AlertTest {
         check("monitor: the 'below 95' alert is still waiting", !appleDown.isTriggered());
         check("monitor: a Tesla alert ignores Apple trades", !teslaUp.isTriggered());
 
-        // Another trade at 107: the same alert must not fire twice.
         engine.placeOrder(new LimitOrder(seller, apple, OrderSide.SELL, 5, 107.00));
         engine.placeOrder(new LimitOrder(buyer, apple, OrderSide.BUY, 5, 107.00));
         check("monitor: an alert goes off only once", heard.size() == 1);
 
-        // A trade at 94: the "below" alert fires.
         engine.placeOrder(new LimitOrder(seller, apple, OrderSide.SELL, 5, 94.00));
         engine.placeOrder(new LimitOrder(buyer, apple, OrderSide.BUY, 5, 94.00));
         check("monitor: a trade at 94 sets off the 'below 95' alert", heard.size() == 2 && appleDown.isTriggered());
@@ -134,7 +120,6 @@ public class AlertTest {
         check("monitor: a deleted alert is gone", monitor.getAlertsFor("ravi").isEmpty());
     }
 
-    /** Alerts that make no sense are refused with InvalidAlertException. */
     private static void invalidAlerts() throws Exception {
         Stock apple = new Stock("AAPL", "Apple", 100.00);
         AlertMonitor monitor = new AlertMonitor();
@@ -166,7 +151,6 @@ public class AlertTest {
         }
     }
 
-    /** Watchlist and alerts are saved, and come back after reopening the database. */
     private static void database() throws Exception {
         File file = File.createTempFile("alerts-test", ".db");
         file.delete();
@@ -181,11 +165,10 @@ public class AlertTest {
         Stock apple = bySymbol.get("AAPL");
         Stock tesla = bySymbol.get("TSLA");
 
-        // Watchlist
         WatchlistDAO watchlistDAO = new WatchlistDAO(database);
         watchlistDAO.add("asha", "AAPL");
         watchlistDAO.add("asha", "NVDA");
-        watchlistDAO.add("asha", "AAPL");          // a second time does nothing
+        watchlistDAO.add("asha", "AAPL");
         watchlistDAO.add("ravi", "TSLA");
         Set<String> ashaWatch = watchlistDAO.loadFor("asha");
         check("watchlist: asha watches two stocks", ashaWatch.size() == 2 && ashaWatch.contains("NVDA"));
@@ -193,7 +176,6 @@ public class AlertTest {
         check("watchlist: removing a stock works", watchlistDAO.loadFor("asha").size() == 1);
         check("watchlist: each user has their own list", watchlistDAO.loadFor("ravi").contains("TSLA"));
 
-        // Alerts through ExchangeServices, the same way the GUI makes them
         AlertDAO alertDAO = new AlertDAO(database);
         AlertMonitor monitor = new AlertMonitor();
         monitor.addAlertListener(new DatabaseAlertListener(alertDAO));
@@ -211,7 +193,6 @@ public class AlertTest {
             check("save: an invalid alert is refused before saving", alertDAO.loadAll(bySymbol).size() == 2);
         }
 
-        // Make Apple trade above the target, so the alert goes off and is saved.
         double high = apple.getLastPrice() + 6;
         HumanTrader seller = new HumanTrader("Seller", "seller", "x", 0);
         seller.addShares("AAPL", 10);
@@ -220,7 +201,6 @@ public class AlertTest {
         engine.placeOrder(new LimitOrder(buyer, apple, OrderSide.BUY, 1, high));
         check("trigger: the Apple alert went off", up.isTriggered());
 
-        // Reload from the database, as happens when the program restarts.
         List<PriceAlert> reloaded = alertDAO.loadAll(bySymbol);
         PriceAlert reloadedUp = null;
         PriceAlert reloadedDown = null;

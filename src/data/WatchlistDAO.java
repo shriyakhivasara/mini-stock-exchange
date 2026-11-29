@@ -7,20 +7,13 @@ import java.sql.SQLException;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/**
- * Saves and loads each user's watchlist: the stocks they have starred.
- * A Set is used because a stock is either on the list or not; it can
- * never be on it twice.
- */
 public class WatchlistDAO {
-
     private final Connection connection;
 
     public WatchlistDAO(DatabaseManager database) {
         this.connection = database.getConnection();
     }
 
-    /** The symbols this user is watching. */
     public Set<String> loadFor(String username) throws SQLException {
         Set<String> symbols = new LinkedHashSet<>();
         String sql = "SELECT symbol FROM watchlist WHERE username = ? ORDER BY rowid";
@@ -35,7 +28,6 @@ public class WatchlistDAO {
         return symbols;
     }
 
-    /** Star a stock. "OR IGNORE" means starring it twice does nothing. */
     public void add(String username, String symbol) throws SQLException {
         String sql = "INSERT OR IGNORE INTO watchlist (username, symbol) VALUES (?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -45,7 +37,6 @@ public class WatchlistDAO {
         }
     }
 
-    /** Un-star a stock. */
     public void remove(String username, String symbol) throws SQLException {
         String sql = "DELETE FROM watchlist WHERE username = ? AND symbol = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {

@@ -10,27 +10,13 @@ import java.util.List;
 
 import model.Stock;
 
-/**
- * Saves and loads the listed stocks, so prices survive a restart.
- */
 public class StockDAO {
-
     private final Connection connection;
 
     public StockDAO(DatabaseManager database) {
         this.connection = database.getConnection();
     }
 
-    /**
-     * The 50 listed companies: the world's largest companies by market value.
-     * Each row is {symbol, company name, starting price}.
-     *
-     * The company names are real, but everything else is simulated: the
-     * starting prices are round numbers in the region of real share prices
-     * (in US dollars, or the company's US-listed share where it has one),
-     * and after that each price moves only through trades made inside
-     * this program.
-     */
     private static final String[][] DEFAULT_STOCKS = {
             {"AAPL", "Apple", "340.00"},
             {"MSFT", "Microsoft", "530.00"},
@@ -84,10 +70,6 @@ public class StockDAO {
             {"UNH", "UnitedHealth", "330.00"},
     };
 
-    /**
-     * Load every stock. The first time the program runs the table is
-     * empty, so the 50 default stocks are inserted first.
-     */
     public List<Stock> loadAll() throws SQLException {
         if (isEmpty()) {
             for (String[] row : DEFAULT_STOCKS) {
@@ -125,7 +107,6 @@ public class StockDAO {
         }
     }
 
-    /** Store the stock's current price. Called after every trade. */
     public void updatePrice(Stock stock) throws SQLException {
         String sql = "UPDATE stocks SET last_price = ? WHERE symbol = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {

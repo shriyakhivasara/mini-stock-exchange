@@ -20,12 +20,7 @@ import data.CsvExporter;
 import data.TradeDAO;
 import data.TradeRecord;
 
-/**
- * A table of the most recent trades on the exchange, read from the
- * database, with a button to export the full history to a CSV file.
- */
 public class TradeHistoryPanel extends JPanel {
-
     private static final int ROWS_SHOWN = 100;
 
     private final TradeDAO tradeDAO;
@@ -63,7 +58,6 @@ public class TradeHistoryPanel extends JPanel {
         refresh();
     }
 
-    /** Reload the newest trades from the database. */
     public void refresh() {
         try {
             List<TradeRecord> records = tradeDAO.loadRecent(ROWS_SHOWN);
@@ -85,11 +79,10 @@ public class TradeHistoryPanel extends JPanel {
     }
 
     private void exportToCsv() {
-        // Let the user choose where to save, starting in the data folder.
         JFileChooser chooser = new JFileChooser(new File("data"));
         chooser.setSelectedFile(new File("trades.csv"));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;                         // the user pressed Cancel
+            return;
         }
 
         File file = chooser.getSelectedFile();

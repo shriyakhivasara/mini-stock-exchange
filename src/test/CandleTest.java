@@ -17,16 +17,7 @@ import model.OrderSide;
 import model.Stock;
 import model.Trade;
 
-/**
- * Checks the candlestick data: one candle's open, high, low, close and
- * volume; trades grouped into the right periods; switching the candle
- * length; real trades from the engine; and candles rebuilt from trades
- * saved in the database.
- *
- * Run with:  java -cp "out:lib/*" test.CandleTest     (use ; instead of : on Windows)
- */
 public class CandleTest {
-
     private static int passed = 0;
     private static int failed = 0;
 
@@ -48,7 +39,6 @@ public class CandleTest {
         return LocalDateTime.parse("2026-11-28T" + time);
     }
 
-    /** Open, high, low, close and volume of a single candle. */
     private static void oneCandle() {
         Candle candle = new Candle(at("14:05:30"), 100.00, 10);
         candle.add(104.00, 5);
@@ -70,7 +60,6 @@ public class CandleTest {
         check("candle: closing below the open is a falling (red) candle", !falling.isRising());
     }
 
-    /** Times are rounded down to the start of their period. */
     private static void periods() {
         check("period: 14:05:37 with 10 s candles starts at 14:05:30",
                 CandleHistory.periodStart(at("14:05:37"), 10).equals(at("14:05:30")));
@@ -84,15 +73,14 @@ public class CandleTest {
                 CandleHistory.periodStart(at("14:59:59"), 3600).equals(at("14:00:00")));
     }
 
-    /** Trades are grouped into the right candles for each candle length. */
     private static void grouping() {
         CandleHistory history = new CandleHistory();
         history.addTrade("AAPL", at("14:00:01"), 100.00, 10);
         history.addTrade("AAPL", at("14:00:05"), 103.00, 5);
-        history.addTrade("AAPL", at("14:00:09"), 101.00, 5);   // first 10 s period
-        history.addTrade("AAPL", at("14:00:12"), 99.00, 8);    // second period
-        history.addTrade("AAPL", at("14:00:45"), 105.00, 2);   // a later period (with gaps before it)
-        history.addTrade("TSLA", at("14:00:02"), 200.00, 1);   // another stock
+        history.addTrade("AAPL", at("14:00:09"), 101.00, 5);
+        history.addTrade("AAPL", at("14:00:12"), 99.00, 8);
+        history.addTrade("AAPL", at("14:00:45"), 105.00, 2);
+        history.addTrade("TSLA", at("14:00:02"), 200.00, 1);
 
         List<Candle> tenSeconds = history.getCandles("AAPL", 10, 60);
         check("grouping: 10 s candles -> 3 candles (empty periods get none)", tenSeconds.size() == 3);
@@ -108,7 +96,7 @@ public class CandleTest {
         check("grouping: that candle's high is 105 and low is 99",
                 same(oneMinute.get(0).getHigh(), 105) && same(oneMinute.get(0).getLow(), 99));
 
-        history.addTrade("AAPL", at("15:10:00"), 98.00, 4);    // the next hour
+        history.addTrade("AAPL", at("15:10:00"), 98.00, 4);
         List<Candle> hourly = history.getCandles("AAPL", 3600, 60);
         check("grouping: 1 hour candles -> one for 14:00 and one for 15:00",
                 hourly.size() == 2 && hourly.get(0).getTradeCount() == 5 && hourly.get(1).getStart().equals(at("15:00:00")));
@@ -121,7 +109,6 @@ public class CandleTest {
                 newestTwo.size() == 2 && newestTwo.get(1).getStart().equals(at("15:10:00")));
     }
 
-    /** Real trades from the matching engine reach the candle history. */
     private static void liveTrades() throws Exception {
         MatchingEngine engine = new MatchingEngine();
         Stock apple = new Stock("AAPL", "Apple", 100.00);
@@ -145,7 +132,6 @@ public class CandleTest {
         check("live: the candles hold all 10 shares traded", volume == 10);
     }
 
-    /** Trades saved in the database can be turned back into candles, as Main does on start-up. */
     private static void fromDatabase() throws Exception {
         File file = File.createTempFile("candles-test", ".db");
         file.delete();

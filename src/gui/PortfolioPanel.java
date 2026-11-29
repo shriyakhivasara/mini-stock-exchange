@@ -13,12 +13,7 @@ import engine.MatchingEngine;
 import model.Stock;
 import model.Trader;
 
-/**
- * Shows what the logged-in trader owns: cash, shares of each stock,
- * and what it is all worth at current prices.
- */
 public class PortfolioPanel extends JPanel {
-
     private final MatchingEngine engine;
     private final Trader trader;
 

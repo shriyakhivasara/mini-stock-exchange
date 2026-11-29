@@ -14,18 +14,10 @@ import javax.swing.JPanel;
 
 import model.Stock;
 
-/**
- * A line chart of one stock's recent trade prices.
- *
- * No chart library is used. The panel overrides paintComponent() and
- * draws the grid lines, the labels and the price line itself with
- * Graphics2D (custom painting).
- */
 public class PriceChartPanel extends JPanel {
-
-    private static final int LEFT = 62;     // space for the price labels
+    private static final int LEFT = 62;
     private static final int RIGHT = 18;
-    private static final int TOP = 42;      // space for the title
+    private static final int TOP = 42;
     private static final int BOTTOM = 26;
     private static final int GRID_LINES = 4;
 
@@ -37,7 +29,6 @@ public class PriceChartPanel extends JPanel {
         setBorder(BorderFactory.createLineBorder(new Color(210, 214, 220)));
     }
 
-    /** Give the chart new data and ask Swing to redraw it. */
     public void setData(Stock stock, List<Double> prices) {
         this.stock = stock;
         this.prices = prices;
@@ -46,7 +37,7 @@ public class PriceChartPanel extends JPanel {
 
     @Override
     protected void paintComponent(Graphics g) {
-        super.paintComponent(g);            // clears the background
+        super.paintComponent(g);
         if (stock == null) {
             return;
         }
@@ -70,15 +61,13 @@ public class PriceChartPanel extends JPanel {
             return;
         }
 
-        // Find the lowest and highest price so the line fills the chart.
         double lowest = prices.get(0);
         double highest = prices.get(0);
         for (double price : prices) {
             lowest = Math.min(lowest, price);
             highest = Math.max(highest, price);
         }
-        // Add a little room above and below (and avoid dividing by zero
-        // when every price is the same).
+
         double room = Math.max((highest - lowest) * 0.10, highest * 0.002);
         lowest -= room;
         highest += room;
@@ -109,7 +98,6 @@ public class PriceChartPanel extends JPanel {
         g2.drawString(priceText, getWidth() - RIGHT - textWidth, 26);
     }
 
-    /** Horizontal lines with the price each one stands for. */
     private void drawGrid(Graphics2D g2, int chartWidth, int chartHeight, double lowest, double highest) {
         g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
         for (int i = 0; i <= GRID_LINES; i++) {
@@ -126,9 +114,7 @@ public class PriceChartPanel extends JPanel {
         }
     }
 
-    /** Joins the prices with a line, and marks the latest one with a dot. */
     private void drawPriceLine(Graphics2D g2, int chartWidth, int chartHeight, double lowest, double highest) {
-        // Green if the price ended higher than it started, red if lower.
         if (prices.get(prices.size() - 1) < prices.get(0)) {
             g2.setColor(Theme.SELL_RED);
         } else {
@@ -139,7 +125,6 @@ public class PriceChartPanel extends JPanel {
         int previousX = 0;
         int previousY = 0;
         for (int i = 0; i < prices.size(); i++) {
-            // Convert (position in list, price) into pixel coordinates.
             int x = LEFT + chartWidth * i / (prices.size() - 1);
             int y = TOP + (int) Math.round(chartHeight * (highest - prices.get(i)) / (highest - lowest));
             if (i > 0) {
