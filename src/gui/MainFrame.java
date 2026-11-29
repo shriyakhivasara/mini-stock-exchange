@@ -8,6 +8,8 @@ import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -71,6 +73,7 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
     private final MarketMoversPanel moversPanel;
     private final HumanTrader trader;
     private JTabbedPane bottomTabs;
+    private JPanel rightSide;
 
     private final Timer refreshTimer;
     private Stock selectedStock;
@@ -105,24 +108,25 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         add(buildHeader(trader), BorderLayout.NORTH);
         add(marketPanel, BorderLayout.WEST);
         add(buildCentre(), BorderLayout.CENTER);
-        add(buildRightSide(), BorderLayout.EAST);
+        rightSide = buildRightSide();
+        add(rightSide, BorderLayout.EAST);
         add(buildBottomTabs(), BorderLayout.SOUTH);
 
-        marketPanel.setPreferredSize(new Dimension(380, 0));
-
-        // Fit the window on the screen. Laptops with small or scaled screens
-        // (common on Windows) have less room than 1400 x 860, so there the
-        // order book and bottom tabs are made shorter to leave space for the chart.
+        // Open the window filling the user's screen (without covering the
+        // taskbar or dock), whatever size that screen is.
         Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
-        int width = Math.min(1400, screen.width);
-        int height = Math.min(860, screen.height);
-        if (height < 860) {
-            orderBookPanel.setPreferredSize(new Dimension(0, 150));
-            bottomTabs.setPreferredSize(new Dimension(0, 170));
-        }
-        setMinimumSize(new Dimension(Math.min(1000, width), Math.min(600, height)));
-        setSize(width, height);
-        setLocationRelativeTo(null);
+        setBounds(screen);
+        setMinimumSize(new Dimension(Math.min(900, screen.width), Math.min(560, screen.height)));
+        setExtendedState(JFrame.MAXIMIZED_BOTH);
+        fitPanelsToWindow();
+
+        // If the user resizes the window, share out the new space again.
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent event) {
+                fitPanelsToWindow();
+            }
+        });
 
         // Ask the engine to call onTrade() on this window, and the alert
         // monitor to call alertTriggered().
@@ -218,6 +222,25 @@ public class MainFrame extends JFrame implements TradeListener, StockSelectionLi
         tabs.setPreferredSize(new Dimension(0, 235));
         bottomTabs = tabs;
         return tabs;
+    }
+
+    /**
+     * Give each side panel a share of the window instead of a fixed size,
+     * so the layout looks the same on a small laptop and on a large monitor.
+     * The chart in the centre gets whatever space is left.
+     */
+    private void fitPanelsToWindow() {
+        int width = getContentPane().getWidth();
+        int height = getContentPane().getHeight();
+        if (width <= 0 || height <= 0) {       // not shown yet: use the window size
+            width = getWidth();
+            height = getHeight();
+        }
+        marketPanel.setPreferredSize(new Dimension(width * 27 / 100, 0));      // market list
+        rightSide.setPreferredSize(new Dimension(width * 22 / 100, 0));        // order form and portfolio
+        orderBookPanel.setPreferredSize(new Dimension(0, height * 22 / 100));  // order book
+        bottomTabs.setPreferredSize(new Dimension(0, height * 25 / 100));      // bottom tabs
+        getContentPane().revalidate();
     }
 
     private JPanel buildRightSide() {
